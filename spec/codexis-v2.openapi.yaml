@@ -1,0 +1,3420 @@
+openapi: 3.0.3
+info:
+  title: CODEXIS Agent API
+  version: 2.0.0
+servers:
+  - url: /api/v2
+security:
+  - apiKey: []
+  - bearerAuth: []
+paths:
+  /workspace/storage:
+    get:
+      operationId: getWorkspaceStorage
+      summary: Get storage capacity and available space for the current workspace
+      responses:
+        '200':
+          description: Current storage measurement, or null storage when unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicWorkspaceStorage'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workspace/storage/breakdown:
+    get:
+      operationId: getWorkspaceStorageBreakdown
+      summary: Get disk usage by chat and project for the current workspace
+      parameters:
+        - name: progressive
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Storage breakdown, or null when unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicWorkspaceStorageBreakdown'
+        default:
+          $ref: '#/components/responses/Problem'
+  /agents:
+    get:
+      operationId: listAgents
+      summary: List available local and plugin agents in stable identifier order
+      description: Search matches name or fullName without case sensitivity. Pages reflect current state without a snapshot.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Available agent definitions, including read-only plugin agents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAgentPage'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAgent
+      summary: Create an owned local agent
+      description: Supply every editable field. A new agent requires nonempty displayName and summary translations. Null model inherits the runtime default and requires an empty modelConfiguration. Tool names are preserved; skill references must resolve for this account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicAgentInput'
+      responses:
+        '201':
+          description: Created local agent
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAgent'
+        default:
+          $ref: '#/components/responses/Problem'
+  /agents/{agentId}:
+    parameters:
+      - in: path
+        name: agentId
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          pattern: '^(?!\.{1,2}$)(?!\s*$)[^/\\\x00-\x1f\x7f-\x9f]+$'
+        description: Raw identifier encoded as one path segment. Unicode, plus signs and internal spaces are supported; slash, backslash, control characters and dot segments are not.
+    get:
+      operationId: getAgent
+      summary: Get an available agent with all localized values preserved
+      responses:
+        '200':
+          description: Available agent definition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAgent'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateAgent
+      summary: Replace editable fields of an owned local agent
+      description: Supply every editable field. Scalars and lists replace existing values. Translation maps displayName, summary and examplePrompts merge by language; an empty map keeps existing translations and supplied nonempty language entries replace that language. Empty examplePrompts language arrays also keep existing prompts. Supported language keys are cs, en and sk. This matches the application editor. Unknown frontmatter remains intact. Plugin agents are read-only (403); missing or foreign agents return 404.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicAgentInput'
+      responses:
+        '200':
+          description: Updated local agent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAgent'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAgent
+      summary: Delete an owned local agent
+      description: Plugin agents are read-only (403); missing or foreign agents return 404.
+      responses:
+        '204':
+          description: Agent deleted
+        default:
+          $ref: '#/components/responses/Problem'
+  /attachments:
+    post:
+      operationId: uploadAttachment
+      summary: Stage one file for a future chat message
+      description: Send one file per request. The default multipart request limit is
+        50 MiB including multipart headers. Uploading does not send a message.
+        An interrupted request may have staged a file without returning its ID.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: File staged under the authenticated account
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAttachment'
+        default:
+          $ref: '#/components/responses/Problem'
+  /attachments/{attachmentId}:
+    parameters:
+      - in: path
+        name: attachmentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getAttachment
+      summary: Get an owned staging attachment
+      description: A consumed attachment is no longer in staging. Its content is
+        available from the file reference in the accepted message.
+      responses:
+        "200":
+          description: Current staging metadata
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAttachment'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAttachment
+      summary: Delete an owned staging attachment
+      responses:
+        "204":
+          description: Staged file deleted
+        default:
+          $ref: '#/components/responses/Problem'
+  /attachments/{attachmentId}/content:
+    parameters:
+      - in: path
+        name: attachmentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: downloadAttachment
+      summary: Stream the bytes of an owned staging attachment
+      responses:
+        "200":
+          description: Original file bytes
+          headers:
+            Content-Length:
+              schema:
+                type: integer
+                format: int64
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
+  /chats/{chatId}/messages:
+    post:
+      operationId: submitMessage
+      summary: Submit a message to the remote agent
+      description: Starts one agent turn. A chat runs one turn at a time; while a turn
+        is running, another submission fails with 409 CHAT_BUSY and is not queued.
+        Attachments are consumed when the turn is prepared. Follow the turn through
+        the Location header, which points to the status of the assistant message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicSendMessageRequest'
+      responses:
+        '202':
+          description: Message accepted and the agent turn started
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicMessageAccepted'
+        default:
+          $ref: '#/components/responses/Problem'
+    parameters:
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listMessages
+      summary: List visible chat messages in ascending creation time and message
+        identifier order
+      description: A cursor is bound to the authenticated user and chat. Each page
+        reflects current state, including a currently streamed message. It is
+        not a snapshot. Internal system, reminder and server-compaction messages
+        are omitted; visible errors remain.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Visible message history with original content and scoped remote
+            file identities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMessagePage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}:
+    parameters:
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getMessage
+      summary: Get a visible message from an owned chat
+      responses:
+        "200":
+          description: Visible message history with original content and scoped remote
+            file identities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMessage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/status:
+    parameters: &a2
+      - &a3
+        in: path
+        name: chatId
+        required: true
+        schema: &a1
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema: *a1
+    get:
+      operationId: getMessageStatus
+      summary: Read a bounded snapshot of a specific agent response
+      description: The execution state is running while this response is the turn that holds the chat lock,
+        otherwise idle. Idle means the turn has finished; read the message and the chat history for its result.
+        A response that failed before producing any content is not stored, so its snapshot is idle with a null
+        message and the error appears in the chat history.
+        The snapshot includes the first 100 related subagents and workflows; use their collection endpoints with
+        nextCursor to continue.
+      responses:
+        "200":
+          description: Current owned resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMessageSnapshot"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/events:
+    parameters: *a2
+    get:
+      operationId: watchMessage
+      summary: Observe current snapshots of a specific agent response
+      description: Each snapshot event contains PublicMessageSnapshot JSON. The stream begins with current state,
+        periodically reconciles stored state, and closes after an idle snapshot. Reconnect reads current
+        state; there is no replay cursor or event journal. Disconnecting does not stop the agent. SSE comments
+        are keepalives.
+      responses:
+        "200":
+          description: Server-sent snapshot events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/subagents:
+    parameters: *a2
+    get:
+      operationId: listMessageSubagents
+      summary: List subagents belonging to a specific response
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Current owned resource
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSubagentProgressPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/stop:
+    parameters:
+      - *a3
+    post:
+      operationId: stopChat
+      summary: Request stopping the current or specified agent response
+      description: Omitting messageId captures the current response once. The owning replica checks that exact
+        response before accepting the request, so a delayed request cannot stop a newer turn. Acknowledgement is
+        not proof that the response is idle; inspect the returned messageId status. No active identifiable target or an
+        unconfirmed request returns a conflict.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicStopRequest"
+      responses:
+        "202":
+          description: The owner acknowledged the stop request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicStopAcknowledgement"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/subagents/{toolCallId}:
+    parameters: &a1
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: toolCallId
+        required: true
+        schema:
+          type: string
+          minLength: 1
+    get:
+      operationId: getSubagent
+      summary: Get current or historical subagent details and model settings
+      responses:
+        "200":
+          description: Owned subagent execution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSubagentDetail"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/subagents/{toolCallId}/messages:
+    parameters: *a1
+    get:
+      operationId: listSubagentMessages
+      summary: List current or historical subagent steps as structured messages
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Owned subagent execution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMessagePage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats:
+    get:
+      operationId: listChats
+      summary: List owned chats with optional pin filtering
+      description: Includes project and automation chats. With pinned=true, chats are
+        returned in pin order. With pinned=false, pinned chats are excluded. Without
+        the filter, all chats are included. Unfiltered and unpinned lists use creation
+        time, newest first. Search matches the title. Pages reflect current state
+        without a snapshot.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - in: query
+          name: search
+          schema:
+            type: string
+        - in: query
+          name: projectId
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: agentId
+          schema:
+            type: string
+            minLength: 1
+        - in: query
+          name: pinned
+          description: Select pinned chats in pin order or unpinned chats by creation time.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Current chat data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChatPage"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createChat
+      summary: Create an empty chat without starting agent work
+      description: An agent cannot be combined with explicit model, fields, or
+        jurisdictions. Omitted model uses account defaults.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicChatCreate"
+      responses:
+        "201":
+          description: Current chat data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChat"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}:
+    parameters:
+      - in: path
+        name: chatId
+        schema:
+          type: string
+          format: uuid
+        required: true
+    get:
+      operationId: getChat
+      summary: Get chat metadata without its transcript
+      responses:
+        "200":
+          description: Current chat data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChat"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateChat
+      summary: Change title, pinned state or capabilities together
+      description: Unspecified or null fields are unchanged. At least one non-null
+        field is required. Isolated mode is fixed at creation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicChatUpdate"
+      responses:
+        "200":
+          description: Current chat data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChat"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteChat
+      summary: Delete an owned chat
+      responses:
+        "204":
+          description: Chat deleted
+        default:
+          $ref: "#/components/responses/Problem"
+  /projects/{projectId}/chats:
+    parameters:
+      - in: path
+        name: projectId
+        schema:
+          type: string
+          format: uuid
+        required: true
+    get:
+      operationId: listProjectChats
+      summary: List chats belonging to an owned project
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current chat data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChatPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List owned projects in stable identifier order
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - in: query
+          name: search
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of projects, reflecting current state without a snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProjectPage'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createProject
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicProjectCreate'
+      responses:
+        '201':
+          $ref: '#/components/responses/Project'
+        default:
+          $ref: '#/components/responses/Problem'
+  /projects/{projectId}:
+    parameters:
+      - in: path
+        name: projectId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getProject
+      summary: Get an owned project
+      responses:
+        '200':
+          $ref: '#/components/responses/Project'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateProject
+      summary: Replace all editable project fields
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublicProjectReplacement'
+      responses:
+        '200':
+          $ref: '#/components/responses/Project'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteProject
+      summary: Delete an owned project
+      responses:
+        '204':
+          description: Project deleted
+        default:
+          $ref: '#/components/responses/Problem'
+  /me:
+    get:
+      operationId: getIdentity
+      summary: Get the account authenticated by the API key
+      responses:
+        '200':
+          description: Authenticated account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicIdentity'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models:
+    get:
+      operationId: listModels
+      summary: List account-aware model choices including unavailable choices
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Model choices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicModelPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /models/{modelId}:
+    parameters:
+      - in: path
+        name: modelId
+        required: true
+        description: Canonical identifier returned by listModels, or a simple model alias without a slash
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9._:-]*$
+    get:
+      operationId: getModel
+      summary: Get the default configuration of an available model
+      responses:
+        "200":
+          description: Model configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicModelConfiguration"
+        default:
+          $ref: "#/components/responses/Problem"
+  /models/{modelId}/configuration:
+    parameters:
+      - in: path
+        name: modelId
+        required: true
+        description: Canonical identifier returned by listModels, or a simple model alias without a slash
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+          pattern: ^[A-Za-z0-9_][A-Za-z0-9._:-]*$
+    post:
+      operationId: configureModel
+      summary: Validate and inspect a model configuration without saving it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicModelConfigurationInput"
+      responses:
+        "200":
+          description: Validated model configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicModelConfiguration"
+        default:
+          $ref: "#/components/responses/Problem"
+  /jurisdictions:
+    get:
+      operationId: listJurisdictions
+      summary: List supported jurisdictions
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Jurisdictions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicJurisdictionPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /tools:
+    get:
+      operationId: listTools
+      summary: List tool metadata available to the account
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Current account catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicToolPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /me/features:
+    get:
+      operationId: getFeatures
+      summary: Get account feature availability
+      responses:
+        "200":
+          description: Current account catalog
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUserFeatures"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/interactions:
+    parameters:
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: listInteractions
+      summary: "List exact questions for a response"
+      description: Open means the live execution owner confirmed this exact revision.
+        Unavailable does not prove expiry or rejection. Retain the returned
+        toolCallId and revision when responding.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - in: query
+          name: kind
+          schema:
+            type: string
+            enum:
+              - question
+      responses:
+        "200":
+          description: Current owned interaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicInteractionPage"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/interactions/{toolCallId}:
+    parameters:
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: toolCallId
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: getInteraction
+      summary: "Read an exact question"
+      responses:
+        "200":
+          description: Current owned interaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicInteraction"
+        default:
+          $ref: "#/components/responses/Problem"
+  /chats/{chatId}/messages/{messageId}/interactions/{toolCallId}/answer:
+    parameters:
+      - in: path
+        name: chatId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: messageId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: toolCallId
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: answerQuestion
+      summary: Answer a presented question once
+      description: The execution owner claims the exact presented revision before
+        consuming attachments. A 409 without acknowledgement is unconfirmed;
+        inspect the interaction and message status before retrying.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicQuestionAnswerRequest"
+      responses:
+        "202":
+          description: Current owned interaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicInteractionAcknowledgement"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  parameters:
+    Limit:
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      in: query
+      name: cursor
+      description: Opaque continuation bound to the original account, resource and filters
+      schema:
+        type: string
+        maxLength: 4096
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  responses:
+    Project:
+      description: Owned project
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PublicProject'
+    Unauthorized:
+      description: Missing, invalid or expired API key or OAuth access token
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            enum: [ ApiKey, Bearer ]
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/PublicProblem'
+    Problem:
+      description: Request failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/PublicProblem'
+  schemas:
+    PublicWorkspaceStorage:
+      type: object
+      required: [storage]
+      properties:
+        storage:
+          type: object
+          nullable: true
+          required: [totalBytes, availableBytes]
+          properties:
+            totalBytes:
+              type: integer
+              format: int64
+              minimum: 1
+            availableBytes:
+              type: integer
+              format: int64
+              minimum: 0
+    PublicWorkspaceStorageBreakdown:
+      type: object
+      required: [breakdown]
+      properties:
+        breakdown:
+          type: object
+          nullable: true
+          required: [totalBytes, availableBytes, otherBytes, chats, projects]
+          properties:
+            totalBytes:
+              type: integer
+              format: int64
+            availableBytes:
+              type: integer
+              format: int64
+            otherBytes:
+              type: integer
+              format: int64
+            scan:
+              type: object
+              required: [status, scannedDirectories, totalDirectories]
+              properties:
+                status:
+                  type: string
+                  enum: [SCANNING, COMPLETE, INCOMPLETE]
+                scannedDirectories:
+                  type: integer
+                  minimum: 0
+                totalDirectories:
+                  type: integer
+                  minimum: 0
+            chats:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkspaceChatStorage'
+            projects:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkspaceProjectStorage'
+    WorkspaceChatStorage:
+      type: object
+      required: [chatId, title, totalBytes, filesBytes, temporaryBytes, toolOutputsBytes]
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        totalBytes:
+          type: integer
+          format: int64
+        filesBytes:
+          type: integer
+          format: int64
+        temporaryBytes:
+          type: integer
+          format: int64
+        toolOutputsBytes:
+          type: integer
+          format: int64
+    WorkspaceProjectStorage:
+      type: object
+      required: [projectId, name, totalBytes, filesBytes, temporaryBytes, chatsBytes]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        totalBytes:
+          type: integer
+          format: int64
+        filesBytes:
+          type: integer
+          format: int64
+        temporaryBytes:
+          type: integer
+          format: int64
+        chatsBytes:
+          type: integer
+          format: int64
+    PublicAgentInput:
+      type: object
+      additionalProperties: false
+      required: [name, description, model, modelConfiguration, tools, disallowedTools, skills, maxTurns, jurisdictions, instructions, displayName, summary, examplePrompts]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^(?!.*--)[a-z][a-z0-9-]*$'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        model:
+          type: string
+          minLength: 1
+          nullable: true
+          description: Canonical public model identifier; null inherits the runtime default.
+        modelConfiguration:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        tools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        disallowedTools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        skills:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        maxTurns:
+          type: integer
+          minimum: 1
+          nullable: true
+        jurisdictions:
+          type: array
+          items:
+            type: string
+            enum: [CZ, SK, EU, AT, NL, FR]
+        instructions:
+          type: string
+          nullable: true
+        displayName:
+          type: object
+          additionalProperties: false
+          properties:
+            cs:
+              type: string
+              minLength: 1
+            en:
+              type: string
+              minLength: 1
+            sk:
+              type: string
+              minLength: 1
+        summary:
+          type: object
+          additionalProperties: false
+          properties:
+            cs:
+              type: string
+              minLength: 1
+            en:
+              type: string
+              minLength: 1
+            sk:
+              type: string
+              minLength: 1
+        examplePrompts:
+          type: object
+          additionalProperties: false
+          properties:
+            cs:
+              type: array
+              maxItems: 3
+              items:
+                type: string
+                minLength: 1
+            en:
+              type: array
+              maxItems: 3
+              items:
+                type: string
+                minLength: 1
+            sk:
+              type: array
+              maxItems: 3
+              items:
+                type: string
+                minLength: 1
+    PublicAgent:
+      type: object
+      additionalProperties: false
+      required: [name, description, model, modelConfiguration, tools, disallowedTools, skills, maxTurns, jurisdictions, instructions, displayName, summary, examplePrompts, id, fullName, sourceKind, editable, deletable]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^(?!.*--)[a-z][a-z0-9-]*$'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        model:
+          type: string
+          minLength: 1
+          nullable: true
+          description: Canonical public model identifier; null inherits the runtime default.
+        modelConfiguration:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        tools:
+          type: array
+          items:
+            type: string
+        disallowedTools:
+          type: array
+          items:
+            type: string
+        skills:
+          type: array
+          items:
+            type: string
+        maxTurns:
+          type: integer
+          nullable: true
+        jurisdictions:
+          type: array
+          items:
+            type: string
+            enum: [CZ, SK, EU, AT, NL, FR]
+        instructions:
+          type: string
+          nullable: true
+        displayName:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        summary:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        examplePrompts:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              minLength: 1
+        id:
+          type: string
+          minLength: 1
+          description: Real raw agent identifier, including plugin identifiers. Not a GraphQL node ID.
+        fullName:
+          type: string
+          minLength: 1
+        sourceKind:
+          type: string
+          enum: [LOCAL, PLUGIN]
+        editable:
+          type: boolean
+        deletable:
+          type: boolean
+    PublicAgentPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicAgent'
+        nextCursor:
+          type: string
+          nullable: true
+    PublicInteractionOption:
+      type: object
+      additionalProperties: false
+      required:
+        - position
+        - label
+        - description
+        - recommended
+      properties:
+        position:
+          type: integer
+          minimum: 0
+        label:
+          type: string
+        description:
+          type: string
+          nullable: true
+        recommended:
+          type: boolean
+    PublicInteractionArgument:
+      type: object
+      additionalProperties: false
+      required:
+        - label
+        - value
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+    PublicInteractionPhase:
+      type: object
+      additionalProperties: false
+      required:
+        - phaseId
+        - title
+        - detail
+      properties:
+        phaseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        detail:
+          type: string
+    PublicQuestionInteraction:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - chatId
+        - messageId
+        - toolCallId
+        - revision
+        - availability
+        - question
+        - multiSelect
+        - options
+      properties:
+        type:
+          type: string
+          enum:
+            - question
+        chatId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        toolCallId:
+          type: string
+        revision:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        availability:
+          type: string
+          enum:
+            - open
+            - unavailable
+        question:
+          type: string
+        multiSelect:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicInteractionOption"
+    PublicInteraction:
+      oneOf:
+        - $ref: "#/components/schemas/PublicQuestionInteraction"
+      discriminator:
+        propertyName: type
+        mapping:
+          question: "#/components/schemas/PublicQuestionInteraction"
+    PublicInteractionPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicInteraction"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicQuestionAnswerRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - revision
+      properties:
+        revision:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        selectedPositions:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+          uniqueItems: true
+        freeText:
+          type: string
+        attachmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+    PublicInteractionAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+        - chatId
+        - messageId
+        - toolCallId
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        toolCallId:
+          type: string
+    PublicSendMessageRequest:
+      type: object
+      additionalProperties: false
+      description: Supply nonblank text or at least one attachment. Text is limited
+        to 1 MiB of UTF-8. Attachment IDs are checked before files are moved.
+      properties:
+        message:
+          type: string
+        attachmentIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+        skillIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        agentIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            minLength: 1
+        maxTurns:
+          type: integer
+          minimum: 1
+        compactionThresholdPercent:
+          type: integer
+          minimum: 1
+          maximum: 99
+        intent:
+          type: string
+          enum: [CHAT, CREATE_AGENT, CREATE_AUTOMATION]
+          default: CHAT
+        openedPreview:
+          oneOf:
+            - $ref: '#/components/schemas/PublicFilePreview'
+            - $ref: '#/components/schemas/PublicPluginPreview'
+          discriminator:
+            propertyName: type
+            mapping:
+              file: '#/components/schemas/PublicFilePreview'
+              plugin: '#/components/schemas/PublicPluginPreview'
+    PublicFilePreview:
+      type: object
+      additionalProperties: false
+      required: [type, path]
+      properties:
+        type:
+          type: string
+          enum: [file]
+        path:
+          type: string
+          minLength: 1
+        page:
+          type: integer
+          minimum: 1
+    PublicPluginPreview:
+      type: object
+      additionalProperties: false
+      required: [type, url]
+      properties:
+        type:
+          type: string
+          enum: [plugin]
+        url:
+          type: string
+          minLength: 1
+    PublicMessageAccepted:
+      type: object
+      additionalProperties: false
+      required: [chatId, userMessageId, assistantMessageId]
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        userMessageId:
+          type: string
+          format: uuid
+        assistantMessageId:
+          type: string
+          format: uuid
+    PublicAttachment:
+      type: object
+      additionalProperties: false
+      required: [id, name, size, createdAt, contentUrl]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        contentUrl:
+          type: string
+          description: API-key authenticated URL for the remote staging file.
+    PublicExecutionState:
+      type: object
+      additionalProperties: false
+      required:
+        - state
+      properties:
+        state:
+          type: string
+          enum:
+            - running
+            - idle
+    PublicSubagentProgress:
+      type: object
+      additionalProperties: false
+      required:
+        - toolCallId
+        - parentToolCallId
+        - agentName
+        - state
+        - startedAt
+        - finishedAt
+      properties:
+        toolCallId: &a3
+          type: string
+        parentToolCallId:
+          type: string
+          nullable: true
+        agentName: *a3
+        state:
+          type: string
+          enum:
+            - running
+            - completed
+            - failed
+        startedAt: &a2
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+    PublicSubagentProgressPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicSubagentProgress"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicMessageSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - chatId
+        - messageId
+        - execution
+        - message
+        - subagents
+      properties:
+        chatId: &a1
+          type: string
+          format: uuid
+        messageId: *a1
+        execution:
+          $ref: "#/components/schemas/PublicExecutionState"
+        message:
+          oneOf:
+            - $ref: "#/components/schemas/PublicMessage"
+            - type: object
+              nullable: true
+              enum: [null]
+        subagents:
+          $ref: "#/components/schemas/PublicSubagentProgressPage"
+    PublicStopRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        messageId: *a1
+    PublicStopAcknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+        - chatId
+        - messageId
+      properties:
+        chatId: *a1
+        messageId: *a1
+    PublicSubagentDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - chatId
+        - messageId
+        - execution
+        - model
+        - modelConfiguration
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        execution:
+          $ref: "#/components/schemas/PublicSubagentProgress"
+        model:
+          type: string
+          nullable: true
+        modelConfiguration:
+          type: object
+          additionalProperties:
+            type: string
+    PublicMessage:
+      type: object
+      additionalProperties: false
+      required:
+        - chatId
+        - messageId
+        - role
+        - createdAt
+        - streaming
+        - status
+        - parts
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        messageId:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+            - error
+        createdAt:
+          type: string
+          format: date-time
+        streaming:
+          type: boolean
+          description: Whether this message is currently streamed; false does not imply
+            successful turn completion.
+        status:
+          type: string
+          enum:
+            - streaming
+            - completed
+            - stopped
+          description: streaming while the response is being written, stopped when the
+            user stopped it before it finished, otherwise completed.
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMessagePart"
+    PublicMessagePage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMessage"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicFileReference:
+      type: object
+      additionalProperties: false
+      required:
+        - scope
+        - path
+        - contentUrl
+      properties:
+        scope:
+          $ref: "#/components/schemas/PublicChatFileScope"
+        path:
+          type: string
+          description: Canonical absolute path in the remote isolated chat filesystem,
+            never a client-local or host path. Access is authorized in the
+            specified scope.
+        contentUrl:
+          type: string
+          nullable: true
+          description: Null when the public API does not provide a download URL.
+            The scope and path preserve the remote file reference.
+    PublicChatFileScope:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - id
+      properties:
+        kind:
+          type: string
+          enum:
+            - chat
+        id:
+          type: string
+          format: uuid
+    PublicUrlMessageSource:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - url
+        - title
+        - snippet
+        - previewUrl
+      properties:
+        type:
+          type: string
+          enum:
+            - url
+        url:
+          type: string
+        title:
+          type: string
+          nullable: true
+        snippet:
+          type: string
+          nullable: true
+        previewUrl:
+          type: string
+          nullable: true
+    PublicFileMessageSource:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - file
+      properties:
+        type:
+          type: string
+          enum:
+            - file
+        file:
+          $ref: "#/components/schemas/PublicFileReference"
+    PublicMessageSource:
+      oneOf:
+        - $ref: "#/components/schemas/PublicUrlMessageSource"
+        - $ref: "#/components/schemas/PublicFileMessageSource"
+      discriminator:
+        propertyName: type
+        mapping:
+          url: "#/components/schemas/PublicUrlMessageSource"
+          file: "#/components/schemas/PublicFileMessageSource"
+    PublicMessageCitation:
+      type: object
+      additionalProperties: false
+      required:
+        - citationId
+        - source
+      properties:
+        citationId:
+          type: string
+        source:
+          $ref: "#/components/schemas/PublicMessageSource"
+    PublicTextToolOutput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - text
+      properties:
+        type:
+          type: string
+          enum:
+            - text
+        text:
+          type: string
+          nullable: true
+    PublicImageToolOutput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - file
+        - mimeType
+        - sizeBytes
+      properties:
+        type:
+          type: string
+          enum:
+            - image
+        file:
+          $ref: "#/components/schemas/PublicFileReference"
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+    PublicErrorToolOutput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - message
+      properties:
+        type:
+          type: string
+          enum:
+            - error
+        message:
+          type: string
+          nullable: true
+    PublicToolOutput:
+      oneOf:
+        - $ref: "#/components/schemas/PublicTextToolOutput"
+        - $ref: "#/components/schemas/PublicImageToolOutput"
+        - $ref: "#/components/schemas/PublicErrorToolOutput"
+      discriminator:
+        propertyName: type
+        mapping:
+          text: "#/components/schemas/PublicTextToolOutput"
+          image: "#/components/schemas/PublicImageToolOutput"
+          error: "#/components/schemas/PublicErrorToolOutput"
+    PublicQuestionOption:
+      type: object
+      additionalProperties: false
+      required:
+        - label
+        - description
+        - recommended
+      properties:
+        label:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        recommended:
+          type: boolean
+    PublicReadFileToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - path
+        - offset
+        - limit
+      properties:
+        type:
+          type: string
+          enum:
+            - read_file
+        path:
+          type: string
+          nullable: true
+        offset:
+          type: integer
+          nullable: true
+        limit:
+          type: integer
+          nullable: true
+    PublicShellToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - command
+        - timeoutSeconds
+        - description
+      properties:
+        type:
+          type: string
+          enum:
+            - shell
+        command:
+          type: string
+          nullable: true
+        timeoutSeconds:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true
+    PublicEditFileToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - filePath
+        - oldString
+        - newString
+        - replaceAll
+      properties:
+        type:
+          type: string
+          enum:
+            - edit_file
+        filePath:
+          type: string
+          nullable: true
+        oldString:
+          type: string
+          nullable: true
+        newString:
+          type: string
+          nullable: true
+        replaceAll:
+          type: boolean
+    PublicWriteFileToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - path
+        - content
+      properties:
+        type:
+          type: string
+          enum:
+            - write_file
+        path:
+          type: string
+          nullable: true
+        content:
+          type: string
+          nullable: true
+    PublicSkillToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - skill
+      properties:
+        type:
+          type: string
+          enum:
+            - skill
+        skill:
+          type: string
+          nullable: true
+    PublicExtractToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - path
+        - query
+        - schema
+        - schemaName
+      properties:
+        type:
+          type: string
+          enum:
+            - extract
+        path:
+          type: string
+          nullable: true
+        query:
+          type: string
+          nullable: true
+        schema:
+          type: string
+          nullable: true
+        schemaName:
+          type: string
+          nullable: true
+    PublicSpawnAgentToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - description
+        - prompt
+        - subagentType
+        - maxTurns
+      properties:
+        type:
+          type: string
+          enum:
+            - spawn_agent
+        description:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+          nullable: true
+        subagentType:
+          type: string
+          nullable: true
+        maxTurns:
+          type: integer
+          nullable: true
+    PublicOfficeToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - host
+        - code
+      properties:
+        type:
+          type: string
+          enum:
+            - office
+        host:
+          type: string
+          enum:
+            - WORD
+            - EXCEL
+            - POWERPOINT
+            - OUTLOOK
+        code:
+          type: string
+          nullable: true
+    PublicMcpToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - argumentsJson
+      properties:
+        type:
+          type: string
+          enum:
+            - mcp
+        argumentsJson:
+          type: string
+    PublicAskQuestionToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - question
+        - options
+        - multiSelect
+      properties:
+        type:
+          type: string
+          enum:
+            - ask_question
+        question:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicQuestionOption"
+        multiSelect:
+          type: boolean
+    PublicWorkflowToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - scriptPath
+        - argsJson
+        - workflowId
+      properties:
+        type:
+          type: string
+          enum:
+            - workflow
+        scriptPath:
+          type: string
+          nullable: true
+        argsJson:
+          type: string
+          nullable: true
+        workflowId:
+          type: string
+          nullable: true
+          format: uuid
+    PublicScriptToolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - program
+        - description
+      properties:
+        type:
+          type: string
+          enum:
+            - script
+        program:
+          type: string
+        description:
+          type: string
+    PublicToolInput:
+      oneOf:
+        - $ref: "#/components/schemas/PublicReadFileToolInput"
+        - $ref: "#/components/schemas/PublicShellToolInput"
+        - $ref: "#/components/schemas/PublicEditFileToolInput"
+        - $ref: "#/components/schemas/PublicWriteFileToolInput"
+        - $ref: "#/components/schemas/PublicSkillToolInput"
+        - $ref: "#/components/schemas/PublicExtractToolInput"
+        - $ref: "#/components/schemas/PublicSpawnAgentToolInput"
+        - $ref: "#/components/schemas/PublicOfficeToolInput"
+        - $ref: "#/components/schemas/PublicMcpToolInput"
+        - $ref: "#/components/schemas/PublicAskQuestionToolInput"
+        - $ref: "#/components/schemas/PublicWorkflowToolInput"
+        - $ref: "#/components/schemas/PublicScriptToolInput"
+      discriminator:
+        propertyName: type
+        mapping:
+          read_file: "#/components/schemas/PublicReadFileToolInput"
+          shell: "#/components/schemas/PublicShellToolInput"
+          edit_file: "#/components/schemas/PublicEditFileToolInput"
+          write_file: "#/components/schemas/PublicWriteFileToolInput"
+          skill: "#/components/schemas/PublicSkillToolInput"
+          extract: "#/components/schemas/PublicExtractToolInput"
+          spawn_agent: "#/components/schemas/PublicSpawnAgentToolInput"
+          office: "#/components/schemas/PublicOfficeToolInput"
+          mcp: "#/components/schemas/PublicMcpToolInput"
+          ask_question: "#/components/schemas/PublicAskQuestionToolInput"
+          workflow: "#/components/schemas/PublicWorkflowToolInput"
+          script: "#/components/schemas/PublicScriptToolInput"
+    PublicSearchResult:
+      type: object
+      additionalProperties: false
+      required:
+        - url
+        - title
+        - pageAge
+      properties:
+        url:
+          type: string
+        title:
+          type: string
+          nullable: true
+        pageAge:
+          type: string
+          nullable: true
+    PublicWordReference:
+      type: object
+      additionalProperties: false
+      required:
+        - paragraphIndex
+        - text
+        - kind
+        - level
+      properties:
+        paragraphIndex:
+          type: integer
+        text:
+          type: string
+        kind:
+          type: string
+          enum:
+            - HEADING
+            - SEARCH_HIT
+            - PARAGRAPH
+            - COMMENT
+            - TRACKED_CHANGE
+        level:
+          type: integer
+          nullable: true
+    PublicExcelReference:
+      type: object
+      additionalProperties: false
+      required:
+        - sheet
+        - address
+        - text
+        - kind
+      properties:
+        sheet:
+          type: string
+        address:
+          type: string
+        text:
+          type: string
+        kind:
+          type: string
+          enum:
+            - CELL
+            - RANGE
+            - SHEET
+            - TABLE
+            - NAMED_ITEM
+    PublicPowerpointReference:
+      type: object
+      additionalProperties: false
+      required:
+        - slideIndex
+        - slideId
+        - shapeId
+        - address
+        - text
+        - kind
+      properties:
+        slideIndex:
+          type: integer
+          nullable: true
+        slideId:
+          type: string
+        shapeId:
+          type: string
+        address:
+          type: string
+        text:
+          type: string
+        kind:
+          type: string
+          enum:
+            - SLIDE
+            - SHAPE
+            - TEXT_RANGE
+            - TABLE
+            - CHART
+            - IMAGE
+    PublicOutlookReference:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - label
+        - attachmentId
+        - relatedItemId
+      properties:
+        kind:
+          type: string
+          enum:
+            - ATTACHMENT
+            - RELATED_ITEM
+        label:
+          type: string
+        attachmentId:
+          type: string
+          nullable: true
+        relatedItemId:
+          type: string
+          nullable: true
+    PublicTextMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - text
+        - citedMarkdown
+        - citations
+      properties:
+        type:
+          type: string
+          enum:
+            - text
+        partId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          nullable: true
+        citedMarkdown:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMessageCitation"
+    PublicCommentaryMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - text
+      properties:
+        type:
+          type: string
+          enum:
+            - commentary
+        partId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          nullable: true
+    PublicCompactionMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - text
+      properties:
+        type:
+          type: string
+          enum:
+            - compaction
+        partId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          nullable: true
+    PublicReasoningMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - text
+        - summaries
+        - startedAt
+        - completedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - reasoning
+        partId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          nullable: true
+        summaries:
+          type: array
+          items:
+            type: string
+        startedAt:
+          type: string
+          nullable: true
+          format: date-time
+        completedAt:
+          type: string
+          nullable: true
+          format: date-time
+    PublicFileMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - file
+      properties:
+        type:
+          type: string
+          enum:
+            - file
+        partId:
+          type: string
+          format: uuid
+        file:
+          $ref: "#/components/schemas/PublicFileReference"
+    PublicSkillMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - skillId
+        - name
+        - fullName
+        - description
+        - iconUrl
+      properties:
+        type:
+          type: string
+          enum:
+            - skill
+        partId:
+          type: string
+          format: uuid
+        skillId:
+          type: string
+        name:
+          type: string
+          nullable: true
+        fullName:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        iconUrl:
+          type: string
+          nullable: true
+    PublicAgentMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - agentId
+        - name
+        - fullName
+        - description
+        - displayName
+        - iconUrl
+        - toolCallId
+      properties:
+        type:
+          type: string
+          enum:
+            - agent
+        partId:
+          type: string
+          format: uuid
+        agentId:
+          type: string
+        name:
+          type: string
+          nullable: true
+        fullName:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        displayName:
+          type: string
+          nullable: true
+        iconUrl:
+          type: string
+          nullable: true
+        toolCallId:
+          type: string
+          nullable: true
+    PublicToolMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - toolCallId
+        - toolName
+        - state
+        - startedAt
+        - completedAt
+        - input
+        - output
+        - sources
+      properties:
+        type:
+          type: string
+          enum:
+            - tool
+        partId:
+          type: string
+          format: uuid
+        toolCallId:
+          type: string
+        toolName:
+          type: string
+        state:
+          type: string
+          enum:
+            - PENDING
+            - COMPLETE
+            - ERROR
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          nullable: true
+          format: date-time
+        input:
+          $ref: "#/components/schemas/PublicToolInput"
+        output:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicToolOutput"
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMessageSource"
+    PublicWebSearchMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - toolCallId
+        - query
+        - state
+        - startedAt
+        - completedAt
+        - sources
+      properties:
+        type:
+          type: string
+          enum:
+            - web_search
+        partId:
+          type: string
+          format: uuid
+        toolCallId:
+          type: string
+          nullable: true
+        query:
+          type: string
+          nullable: true
+        state:
+          type: string
+          enum:
+            - PENDING
+            - COMPLETE
+            - ERROR
+        startedAt:
+          type: string
+          nullable: true
+          format: date-time
+        completedAt:
+          type: string
+          nullable: true
+          format: date-time
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicSearchResult"
+    PublicOfficeReadMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - requestId
+        - host
+        - code
+        - proposedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - office_read
+        partId:
+          type: string
+          format: uuid
+        requestId:
+          type: string
+          format: uuid
+        host:
+          type: string
+          enum:
+            - WORD
+            - EXCEL
+            - POWERPOINT
+            - OUTLOOK
+        code:
+          type: string
+        proposedAt:
+          type: string
+          format: date-time
+    PublicWordReferenceMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - title
+        - references
+        - proposedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - word_reference
+        partId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicWordReference"
+        proposedAt:
+          type: string
+          format: date-time
+    PublicExcelReferenceMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - title
+        - references
+        - proposedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - excel_reference
+        partId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicExcelReference"
+        proposedAt:
+          type: string
+          format: date-time
+    PublicPowerpointReferenceMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - title
+        - references
+        - proposedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - powerpoint_reference
+        partId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicPowerpointReference"
+        proposedAt:
+          type: string
+          format: date-time
+    PublicOutlookReferenceMessagePart:
+      type: object
+      additionalProperties: false
+      required:
+        - type
+        - partId
+        - title
+        - references
+        - proposedAt
+      properties:
+        type:
+          type: string
+          enum:
+            - outlook_reference
+        partId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicOutlookReference"
+        proposedAt:
+          type: string
+          format: date-time
+    PublicMessagePart:
+      oneOf:
+        - $ref: "#/components/schemas/PublicTextMessagePart"
+        - $ref: "#/components/schemas/PublicCommentaryMessagePart"
+        - $ref: "#/components/schemas/PublicCompactionMessagePart"
+        - $ref: "#/components/schemas/PublicReasoningMessagePart"
+        - $ref: "#/components/schemas/PublicFileMessagePart"
+        - $ref: "#/components/schemas/PublicSkillMessagePart"
+        - $ref: "#/components/schemas/PublicAgentMessagePart"
+        - $ref: "#/components/schemas/PublicToolMessagePart"
+        - $ref: "#/components/schemas/PublicWebSearchMessagePart"
+        - $ref: "#/components/schemas/PublicOfficeReadMessagePart"
+        - $ref: "#/components/schemas/PublicWordReferenceMessagePart"
+        - $ref: "#/components/schemas/PublicExcelReferenceMessagePart"
+        - $ref: "#/components/schemas/PublicPowerpointReferenceMessagePart"
+        - $ref: "#/components/schemas/PublicOutlookReferenceMessagePart"
+      discriminator:
+        propertyName: type
+        mapping:
+          text: "#/components/schemas/PublicTextMessagePart"
+          commentary: "#/components/schemas/PublicCommentaryMessagePart"
+          compaction: "#/components/schemas/PublicCompactionMessagePart"
+          reasoning: "#/components/schemas/PublicReasoningMessagePart"
+          file: "#/components/schemas/PublicFileMessagePart"
+          skill: "#/components/schemas/PublicSkillMessagePart"
+          agent: "#/components/schemas/PublicAgentMessagePart"
+          tool: "#/components/schemas/PublicToolMessagePart"
+          web_search: "#/components/schemas/PublicWebSearchMessagePart"
+          office_read: "#/components/schemas/PublicOfficeReadMessagePart"
+          word_reference: "#/components/schemas/PublicWordReferenceMessagePart"
+          excel_reference: "#/components/schemas/PublicExcelReferenceMessagePart"
+          powerpoint_reference: "#/components/schemas/PublicPowerpointReferenceMessagePart"
+          outlook_reference: "#/components/schemas/PublicOutlookReferenceMessagePart"
+    PublicChatSummary:
+      type: object
+      nullable: true
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [PENDING, READY, UPDATING]
+        text:
+          type: string
+          nullable: true
+        generatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - status
+        - text
+        - generatedAt
+    PublicChat:
+      type: object
+      additionalProperties: false
+      properties:
+        summary:
+          $ref: "#/components/schemas/PublicChatSummary"
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          nullable: true
+        model:
+          type: string
+          nullable: true
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+        createdAt:
+          type: string
+          format: date-time
+        modifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        pinned:
+          type: boolean
+        capabilities:
+          type: string
+          enum:
+            - FULL_ACCESS
+            - ISOLATED_WRITE
+            - READ_ONLY
+        jurisdictions:
+          type: array
+          items:
+            type: string
+            enum:
+              - CZ
+              - SK
+              - EU
+              - AT
+              - NL
+              - FR
+        webSearchEnabled:
+          type: boolean
+        origin:
+          $ref: "#/components/schemas/PublicChatOrigin"
+        contextTokens:
+          type: integer
+          format: int64
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        projectFilesAccess:
+          type: string
+          enum:
+            - READ_ONLY
+            - READ_WRITE
+        desktopFolders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicChatDesktopFolder"
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicChatConnection"
+      required:
+        - id
+        - title
+        - model
+        - fields
+        - createdAt
+        - modifiedAt
+        - pinned
+        - capabilities
+        - jurisdictions
+        - webSearchEnabled
+        - origin
+        - contextTokens
+        - projectId
+        - projectFilesAccess
+        - desktopFolders
+        - connections
+    PublicChatPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicChat"
+        nextCursor:
+          type: string
+          nullable: true
+      required:
+        - items
+        - nextCursor
+    PublicChatCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+          nullable: true
+        model:
+          type: string
+          minLength: 1
+          maxLength: 128
+          nullable: true
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+          nullable: true
+        agentId:
+          type: string
+          minLength: 1
+          nullable: true
+        capabilities:
+          type: string
+          enum:
+            - FULL_ACCESS
+            - ISOLATED_WRITE
+            - READ_ONLY
+          nullable: true
+        jurisdictions:
+          type: array
+          items:
+            type: string
+            enum:
+              - CZ
+              - SK
+              - EU
+              - AT
+              - NL
+              - FR
+          nullable: true
+        webSearchEnabled:
+          type: boolean
+          nullable: true
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        projectFilesAccess:
+          type: string
+          enum:
+            - READ_ONLY
+            - READ_WRITE
+          nullable: true
+        desktopFolders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicChatDesktopFolder"
+          nullable: true
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicChatConnection"
+          nullable: true
+    PublicChatUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 500
+          nullable: true
+        pinned:
+          type: boolean
+          nullable: true
+        capabilities:
+          type: string
+          enum:
+            - FULL_ACCESS
+            - ISOLATED_WRITE
+            - READ_ONLY
+          nullable: true
+      minProperties: 1
+    PublicChatDesktopFolder:
+      type: object
+      additionalProperties: false
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        deviceName:
+          type: string
+          minLength: 1
+        shareName:
+          type: string
+          nullable: true
+        folderName:
+          type: string
+          minLength: 1
+        relativePath:
+          type: string
+          minLength: 1
+      required:
+        - deviceId
+        - deviceName
+        - folderName
+        - relativePath
+    PublicChatConnection:
+      oneOf:
+        - $ref: "#/components/schemas/PublicChatDriveConnection"
+        - $ref: "#/components/schemas/PublicChatCloudConnection"
+      discriminator:
+        propertyName: type
+        mapping:
+          DRIVE: "#/components/schemas/PublicChatDriveConnection"
+          CLOUD_DRIVE: "#/components/schemas/PublicChatCloudConnection"
+    PublicChatDriveConnection:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - DRIVE
+        driveId:
+          type: string
+          format: uuid
+      required:
+        - type
+        - driveId
+    PublicChatCloudConnection:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - CLOUD_DRIVE
+        mountPath:
+          type: string
+          minLength: 1
+      required:
+        - type
+        - mountPath
+    PublicChatOrigin:
+      oneOf:
+        - $ref: "#/components/schemas/PublicChatUserOrigin"
+        - $ref: "#/components/schemas/PublicChatAgentOrigin"
+        - $ref: "#/components/schemas/PublicChatAutomationOrigin"
+        - $ref: "#/components/schemas/PublicChatEmailOrigin"
+        - $ref: "#/components/schemas/PublicChatOfficeOrigin"
+    PublicChatUserOrigin:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - USER
+      required:
+        - type
+    PublicChatAgentOrigin:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - AGENT
+        agentId:
+          type: string
+      required:
+        - type
+        - agentId
+    PublicChatAutomationOrigin:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - AUTOMATION
+        automationUuid:
+          type: string
+          format: uuid
+        runUuid:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+        - type
+        - automationUuid
+        - runUuid
+    PublicChatEmailOrigin:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - EMAIL
+        subject:
+          type: string
+          nullable: true
+      required:
+        - type
+    PublicChatOfficeOrigin:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          enum:
+            - OFFICE
+        source:
+          type: string
+        apiVersion:
+          type: string
+          nullable: true
+        hostVersion:
+          type: string
+          nullable: true
+        documentId:
+          type: string
+          nullable: true
+        documentName:
+          type: string
+          nullable: true
+      required:
+        - type
+        - source
+    PublicProjectCreate:
+      type: object
+      required: [ name ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        instructions:
+          type: string
+          nullable: true
+        desktopFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDesktopFolder'
+        driveFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDriveFolder'
+      additionalProperties: false
+    PublicProjectReplacement:
+      type: object
+      required: [ name, description, instructions, desktopFolders, driveFolders ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        instructions:
+          type: string
+          nullable: true
+        desktopFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDesktopFolder'
+        driveFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDriveFolder'
+      additionalProperties: false
+    PublicProject:
+      type: object
+      required: [ id, name, description, instructions, desktopFolders, driveFolders, createdAt, modifiedAt ]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        instructions:
+          type: string
+          nullable: true
+        desktopFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDesktopFolderState'
+        driveFolders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProjectDriveFolder'
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        modifiedAt:
+          type: string
+          format: date-time
+    PublicProjectPage:
+      type: object
+      required: [ items, nextCursor ]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProject'
+        nextCursor:
+          type: string
+          nullable: true
+    PublicProjectDesktopFolder:
+      type: object
+      required: [ deviceId, deviceName, folderName, relativePath ]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        deviceName:
+          type: string
+        shareName:
+          type: string
+          nullable: true
+        folderName:
+          type: string
+        relativePath:
+          type: string
+      additionalProperties: false
+    PublicProjectDesktopFolderState:
+      type: object
+      required: [ deviceId, deviceName, shareName, folderName, relativePath, availability ]
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        deviceName:
+          type: string
+        shareName:
+          type: string
+          nullable: true
+        folderName:
+          type: string
+        relativePath:
+          type: string
+        availability:
+          type: string
+          enum: [ AVAILABLE, DEVICE_OFFLINE, FOLDER_UNAVAILABLE ]
+    PublicProjectDriveFolder:
+      type: object
+      required: [ driveId, name ]
+      properties:
+        driveId:
+          type: string
+        name:
+          type: string
+      additionalProperties: false
+    PublicIdentity:
+      type: object
+      required: [ id, email, name ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+    PublicProblem:
+      type: object
+      required: [ type, title, status, detail, instance, code, requestId ]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
+          minLength: 1
+    PublicModel:
+      type: object
+      required:
+        - id
+        - label
+        - description
+        - provider
+        - status
+        - selected
+        - isDefault
+        - disabledReason
+        - creditUsage
+        - features
+      properties:
+        id: &a1
+          type: string
+        label: *a1
+        description: *a1
+        provider:
+          type: string
+          enum:
+            - OPENAI
+            - ANTHROPIC
+            - OPENROUTER
+            - GOOGLE
+            - TENSOR_X
+            - CODEXIS
+        status:
+          type: string
+          enum:
+            - UP
+            - DEGRADED
+            - DOWN
+            - UNKNOWN
+        selected: &a2
+          type: boolean
+        isDefault: *a2
+        disabledReason:
+          type: string
+          enum:
+            - UNAVAILABLE
+            - STUDENT_SUBSCRIPTION_REQUIRED
+            - ORGANIZATION_DATA_POLICY
+          nullable: true
+        creditUsage:
+          type: string
+          enum:
+            - BILLED
+            - UNLIMITED_STUDENT_USAGE
+        features:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicModelFeature"
+    PublicModelFeature:
+      type: object
+      required:
+        - type
+        - enabled
+      properties:
+        type:
+          type: string
+          enum:
+            - WEB_SEARCH
+            - ZERO_DATA_RETENTION
+            - EU_RESIDENCY
+            - NOT_MODEL_DATA_TRAINING
+        enabled:
+          type: boolean
+    PublicModelField:
+      type: object
+      required:
+        - key
+        - label
+        - description
+        - options
+        - value
+        - defaultValue
+        - disabled
+      properties:
+        key: &a1
+          type: string
+        label: *a1
+        description: *a1
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicModelFieldOption"
+        value: *a1
+        defaultValue: *a1
+        disabled:
+          type: boolean
+    PublicModelFieldOption:
+      type: object
+      required:
+        - value
+        - label
+      properties:
+        value: &a1
+          type: string
+        label: *a1
+    PublicModelConfiguration:
+      type: object
+      required:
+        - model
+        - fields
+        - estimatedCostMultiplier
+        - estimatedCostDeltaPercent
+      properties:
+        model:
+          $ref: "#/components/schemas/PublicModel"
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicModelField"
+        estimatedCostMultiplier:
+          type: number
+        estimatedCostDeltaPercent:
+          type: integer
+    PublicModelConfigurationInput:
+      type: object
+      required:
+        - fields
+      properties:
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+            minLength: 1
+      additionalProperties: false
+    PublicModelPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicModel"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicJurisdiction:
+      type: object
+      required:
+        - id
+        - label
+      properties:
+        id:
+          type: string
+          enum:
+            - CZ
+            - SK
+            - EU
+            - AT
+            - NL
+            - FR
+        label:
+          type: string
+    PublicJurisdictionPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicJurisdiction"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicTool:
+      type: object
+      required:
+        - toolName
+        - displayName
+        - description
+        - iconUrl
+        - kind
+        - source
+      properties:
+        toolName: &a3
+          type: string
+        displayName: *a3
+        description: *a3
+        iconUrl: *a3
+        kind:
+          type: string
+          enum:
+            - BUILTIN
+            - MCP
+        source:
+          type: string
+          nullable: true
+    PublicToolPage:
+      type: object
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicTool"
+        nextCursor:
+          type: string
+          nullable: true
+    PublicUserFeatures:
+      type: object
+      required:
+        - agent
+        - academia
+        - flags
+      properties:
+        agent:
+          type: object
+          required:
+            - locked
+            - requiredPart
+          properties:
+            locked:
+              type: boolean
+            requiredPart:
+              type: string
+              nullable: true
+        academia:
+          type: boolean
+        flags:
+          type: object
+          additionalProperties:
+            type: boolean

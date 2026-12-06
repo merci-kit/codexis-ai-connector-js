@@ -1,0 +1,76 @@
+{
+  "name": "@merci/codexis",
+  "version": "0.1.0",
+  "description": "Standalone Node.js client for the CODEXIS AI Agent API, pluggable into Merci SDK as a subagent.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./dist/types/src/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/src/index.d.mts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    },
+    "./merci": {
+      "types": "./dist/types/src/merci/index.d.mts",
+      "import": "./src/merci/index.mjs",
+      "default": "./src/merci/index.mjs"
+    },
+    "./mcp": {
+      "types": "./dist/types/src/mcp/index.d.mts",
+      "import": "./src/mcp/index.mjs",
+      "default": "./src/mcp/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist/types",
+    "spec",
+    "README.md",
+    "docs",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test test/unit/*.test.mjs test/integration/*.test.mjs test/contract/*.test.mjs",
+    "test:contract": "node --test test/contract/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "build:types": "tsc -p tsconfig.build.json",
+    "smoke": "node --env-file=./secret.env scripts/smoke.mjs",
+    "smoke:mcp": "node scripts/live-mcp.mjs",
+    "smoke:v1": "node scripts/live-v1.mjs",
+    "live:merci": "node scripts/live-merci-delegation.mjs",
+    "example:me": "node examples/01_me.mjs",
+    "example:session": "node examples/02_session.mjs",
+    "example:merci-subagent": "node examples/03_merci_subagent.mjs",
+    "example:matter": "node examples/04_standalone_matter_review.mjs",
+    "example:portfolio": "node examples/05_standalone_portfolio_triage.mjs",
+    "example:durable": "node examples/06_standalone_durable_matter.mjs",
+    "example:merci-delegation": "node examples/07_merci_delegation.mjs",
+    "example:merci-tools": "node examples/08_merci_direct_tools.mjs"
+  },
+  "keywords": [
+    "codexis",
+    "legal",
+    "agent",
+    "merci",
+    "connector"
+  ],
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "merci-sdk": ">=0.27.0"
+  },
+  "peerDependenciesMeta": {
+    "merci-sdk": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.7.0",
+    "yaml": "^2.8.1"
+  }
+}

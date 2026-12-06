@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Getting Started — merci-cdx-connector v0.1.0</title>
+    <meta name="description" content="Install @merci/codexis, verify the key, run the first READ_ONLY turn, then delegate through Merci task."/>
+    <link rel="canonical" href="https://merci-kit.github.io/merci-cdx-connector/getting_started.html"/>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link as="style" href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter%3Awght%40400%3B500%3B600%3B700%3B900&family=Fira+Code%3Awght%40400%3B600" onload="this.rel='stylesheet'" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="assets/css/style.css?v=1" rel="stylesheet">
+</head>
+<body class="overflow-x-hidden">
+<div class="aurora-background"></div>
+<div class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-50 w-full border-b border-[var(--border-color)] bg-[var(--header-background)] backdrop-blur-lg transition-colors duration-300">
+        <div class="container mx-auto flex flex-wrap items-center justify-between px-4 lg:px-8">
+            <div class="flex h-16 items-center">
+                <a class="flex items-center gap-3" href="index.html">
+                    <span class="flex h-8 w-12 items-center justify-center rounded-md bg-blue-600 font-mono text-sm font-black text-white">CX</span>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">merci-cdx-connector</h1>
+                        <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">v0.1.0</span>
+                    </div>
+                </a>
+            </div>
+            <div class="lg:hidden">
+                <button id="menu-toggle" class="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-slate-200 dark:hover:bg-slate-800 focus:outline-none">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </div>
+            <div id="menu-content" class="hidden w-full lg:flex lg:w-auto lg:items-center">
+                <nav class="flex w-full flex-col gap-4 border-t border-[var(--border-color)] py-4 lg:w-auto lg:flex-row lg:items-center lg:gap-6 lg:border-none lg:py-0">
+                    <a class="nav-link group" href="index.html"><span>Overview</span></a>
+                    <a class="nav-link-active group" href="getting_started.html"><span>Getting Started</span></a>
+                    <a class="nav-link group" href="tutorials.html"><span>Tutorials (8)</span></a>
+                    <a class="nav-link group" href="demo.html"><span>Live Demo</span></a>
+                    <a class="nav-link group" href="api_reference.html"><span>API Reference</span></a>
+                </nav>
+                <div class="w-full pb-4 lg:w-auto lg:pb-0 lg:pl-4">
+                    <button type="button" class="theme-toggle-btn w-full text-sm font-semibold rounded-md px-3 py-1.5 bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200">
+                        <span class="theme-toggle-text">Dark Mode</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main class="container mx-auto px-4 py-12 sm:px-6 lg:px-8 flex-grow">
+        <div class="max-w-4xl mx-auto space-y-12">
+            <div>
+                <h1 class="text-4xl font-extrabold text-[var(--text-primary)] tracking-tight">Getting Started</h1>
+                <p class="mt-4 text-lg text-[var(--text-secondary)]">Standalone Codexis client + Merci adapter. ESM, Node <code class="inline">&gt;=22.13.0</code>, zero runtime dependencies in the core, <code class="inline">merci-sdk</code> as an optional peer.</p>
+            </div>
+            <section id="installation" class="space-y-4">
+                <h2>1. Installation</h2>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>npm install
+npm test             # 48 offline tests, no key, no credits
+npm run typecheck    # tsc --noEmit (JSDoc types, strict)
+npm run build:types  # dist/types/*.d.mts</code></pre></div>
+                </div>
+                <div class="callout-info"><span class="font-bold">Note:</span> the package name is <code class="inline">@merci/codexis</code> with subpaths <code class="inline">@merci/codexis/merci</code> and <code class="inline">@merci/codexis/mcp</code>.</div>
+            </section>
+            <section id="key" class="space-y-4">
+                <h2>2. API key</h2>
+                <p class="text-[var(--text-secondary)]">Copy <code class="inline">secret.env.example</code> to <code class="inline">secret.env</code> (gitignored). Resolution order: <code class="inline">options.apiKey</code> → <code class="inline">CODEXISAI_API_KEY</code> → <code class="inline">CODEXIS_API_KEY</code>. Examples and scripts load <code class="inline">secret.env</code> automatically; <code class="inline">node --env-file=./secret.env</code> still works.</p>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>CODEXISAI_API_KEY=...
+# Merci provider (only for examples 03, 07, 08):
+# MERCI_SDK_ENTRY=/path/to/merci-sdk/lib/index.mjs</code></pre></div>
+                </div>
+                <div class="callout-info"><span class="font-bold">Keep the key out of git:</span> <code class="inline">secret.env</code> is gitignored; <code class="inline">secret.env.example</code> is the template. Prefer environment variables in CI, and keep a separate key per environment.</div>
+            </section>
+            <section id="verify" class="space-y-4">
+                <h2>3. Verify without spending credits</h2>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>node examples/01_me.mjs
+node scripts/smoke.mjs        # v2 metadata only
+node scripts/live-mcp.mjs     # list hosted MCP tools, no turn</code></pre></div>
+                </div>
+                <p class="text-[var(--text-secondary)]">Example 01 reads account, model, jurisdiction, tool and VM catalogs. Live check 2026-12-05: 19 models, default <code class="inline">GPT_6_2_SOL</code>, jurisdictions <code class="inline">AT, CZ, EU, FR, NL, SK</code>, VM <code class="inline">RUNNING</code>.</p>
+            </section>
+            <section id="first-turn" class="space-y-4">
+                <h2>4. First READ_ONLY turn</h2>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+
+const { client } = await initializeCodexisClient({ apiKey: process.env.CODEXISAI_API_KEY });
+
+const session = client.session()
+  .withCapabilities('READ_ONLY')
+  .withJurisdictions(['CZ'])
+  .withModel('GPT_6_2_SOL')
+  .withFields({ reasoningEffort: 'HIGH', dataResidency: 'EU' })
+  .on(CODEXIS_EVENTS.MESSAGE.TEXT, (e) => process.stdout.write(String(e.content ?? '')));
+
+const answer = await session.run({ initialInput: 'Zkontroluj výpovědní lhůty v přiložené smlouvě.' });</code></pre></div>
+                </div>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>node examples/02_session.mjs           # one READ_ONLY turn, streamed citations
+node examples/02_session.mjs --delete  # delete the chat afterwards</code></pre></div>
+                </div>
+            </section>
+            <section id="merci" class="space-y-4">
+                <h2>5. First Merci delegation</h2>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>import { withTaskAgents } from 'merci-sdk';
+import { createCodexisProfile } from '@merci/codexis/merci';
+
+withTaskAgents({
+  client: merciClient,
+  agents: [createCodexisProfile({
+    client: codexisClient, reuse: 'thread',
+    chatKey: ({ session }) => String(session?._threadId),
+  })],
+});</code></pre></div>
+                </div>
+                <div class="code-block-wrapper">
+                    <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
+                    <div class="code-block"><pre><code>node examples/03_merci_subagent.mjs --delete
+node scripts/live-merci-delegation.mjs  # real lead -&gt; task -&gt; Codexis</code></pre></div>
+                </div>
+                <div class="callout-info"><span class="font-bold">Boundary:</span> keep a matter-goal global objective. The profile declares a clean handoff so the lead's instructions never become the specialist's legal prompt. See <code class="inline">docs/INTEROP-HARDENING.md</code> in the repo.</div>
+            </section>
+            <section id="next-steps" class="space-y-4 pt-6 border-t border-[var(--border-color)]">
+                <h2>6. Where to go next</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <a href="tutorials.html" class="p-4 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">8 examples</div><div class="font-bold text-[var(--text-primary)] mt-1">Browse Tutorials</div><div class="text-xs text-[var(--text-secondary)] mt-1">Foundation, standalone matters, Merci integration.</div></a>
+                    <a href="demo.html" class="p-4 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Interactive</div><div class="font-bold text-[var(--text-primary)] mt-1">Code and Output Preview</div><div class="text-xs text-[var(--text-secondary)] mt-1">Copy-ready drivers + simulated telemetry.</div></a>
+                    <a href="api_reference.html" class="p-4 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Reference</div><div class="font-bold text-[var(--text-primary)] mt-1">API Documentation</div><div class="text-xs text-[var(--text-secondary)] mt-1">Session, events, v1, Merci, MCP, errors.</div></a>
+                </div>
+            </section>
+        </div>
+    </main>
+    <footer class="border-t border-[var(--border-color)] bg-[var(--card-background)] transition-colors duration-300">
+        <div class="container mx-auto px-4 py-8 sm:px-6 lg:px-8">
+            <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                <div class="flex items-center gap-2">
+                    <span class="flex h-6 w-9 items-center justify-center rounded bg-blue-600 font-mono text-[10px] font-black text-white">CX</span>
+                    <span class="font-bold text-sm text-[var(--text-primary)]">merci-cdx-connector</span>
+                    <span class="text-xs font-mono text-[var(--text-secondary)]">v0.1.0</span>
+                </div>
+                <p class="text-xs text-[var(--text-secondary)]">© 2026 · Apache-2.0</p>
+                <nav class="flex items-center gap-4 text-xs font-semibold text-[var(--text-secondary)]">
+                    <a href="index.html" class="hover:text-[var(--primary-color)]">Overview</a>
+                    <a href="tutorials.html" class="hover:text-[var(--primary-color)]">Tutorials</a>
+                    <a href="api_reference.html" class="hover:text-[var(--primary-color)]">API</a>
+                    <a href="https://github.com/merci-kit/merci-cdx-connector" class="hover:text-[var(--primary-color)]">GitHub</a>
+                </nav>
+            </div>
+        </div>
+    </footer>
+</div>
+<script src="assets/js/script.js"></script>
+</body>
+</html>

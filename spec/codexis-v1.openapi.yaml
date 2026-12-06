@@ -1,0 +1,1035 @@
+openapi: 3.0.3
+info:
+  title: CDX API
+  version: 0.1.0-draft
+  description: >
+    External integration surface for third parties to connect to a user's CDX daemon
+    (VM lifecycle, chats, workspace files). A chat call returns as soon as the turn starts
+    and the answer arrives over server-sent events.
+servers:
+  - url: /
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: virtual-machine
+    description: Start, stop, and check the status of the user's VM.
+  - name: chats
+    description: >
+      Send a plain user message, optionally against an existing chatId to continue it,
+      manage the caller's chats, and discover what a chat can use — models with their
+      settings, jurisdictions, skills and agents. Labels honor the Accept-Language
+      header (cs, en, sk); Czech when absent.
+  - name: files
+    description: >
+      Work with a chat's isolated workspace: upload, download and delete files, list and
+      create directories. Every operation takes the chatId whose sandbox the paths belong to.
+  - name: attachments
+    description: >
+      Upload files that a later chat message claims through ApiChatRequest.attachmentIds.
+paths:
+  /api/v1/vm:
+    get:
+      tags: [virtual-machine]
+      operationId: getVmStatus
+      summary: Get the current VM status
+      responses:
+        '200':
+          description: Current VM status.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VmStatusResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/vm/start:
+    post:
+      tags: [virtual-machine]
+      operationId: startVm
+      summary: Start the user's VM
+      responses:
+        '202':
+          description: Start requested; VM is transitioning to RUNNING.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VmStatusResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/vm/stop:
+    post:
+      tags: [virtual-machine]
+      operationId: stopVm
+      summary: Stop the user's VM
+      responses:
+        '202':
+          description: Stop requested; VM is transitioning to STOPPED.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VmStatusResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/models:
+    get:
+      tags: [chats]
+      operationId: listModels
+      summary: List the models a chat can use, with the settings each model takes
+      responses:
+        '200':
+          description: Available models.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiModel'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/jurisdictions:
+    get:
+      tags: [chats]
+      operationId: listJurisdictions
+      summary: List the jurisdictions a chat can search in
+      responses:
+        '200':
+          description: Available jurisdictions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiJurisdictionOption'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/skills:
+    get:
+      tags: [chats]
+      operationId: listSkills
+      summary: List the caller's skills
+      responses:
+        '200':
+          description: Available skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiSkill'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/agents:
+    get:
+      tags: [chats]
+      operationId: listAgents
+      summary: List the caller's agents
+      responses:
+        '200':
+          description: Available agents.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiAgent'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/directories:
+    get:
+      tags: [files]
+      operationId: listHomeDirectory
+      x-internal: true
+      summary: List the home directory of a chat's isolated workspace
+      parameters:
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Directory listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDirectoryListing'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/directories/{path}:
+    get:
+      tags: [files]
+      operationId: listDirectory
+      x-internal: true
+      summary: List a directory of the user's workspace
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: >
+            Workspace directory path as returned in ApiFile.path or ApiFileEntry.path,
+            appended to the URL including its slashes (e.g. /api/v1/directories/home/codexis/docs).
+          schema:
+            type: string
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Directory listing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDirectoryListing'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      tags: [files]
+      operationId: createDirectory
+      x-internal: true
+      summary: Create a directory in the user's workspace
+      description: >
+        Creates the directory at the given workspace path. The parent directory has
+        to exist already.
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: >
+            Workspace path of the directory to create, appended to the URL including
+            its slashes (e.g. /api/v1/directories/home/codexis/batch-2026-07).
+          schema:
+            type: string
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Directory created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiDirectory'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/files/{path}:
+    get:
+      tags: [files]
+      operationId: downloadFile
+      x-internal: true
+      summary: Download a file from the user's workspace
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: >
+            Workspace path of the file as returned in ApiFile.path or ApiFileEntry.path,
+            appended to the URL including its slashes (e.g. /api/v1/files/home/codexis/docs/contract.txt).
+          schema:
+            type: string
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The file content, streamed with its own content type.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      tags: [files]
+      operationId: deleteFile
+      x-internal: true
+      summary: Delete a file or directory from the user's workspace
+      parameters:
+        - name: path
+          in: path
+          required: true
+          description: >
+            Workspace path to remove, as returned in ApiFile.path or ApiFileEntry.path,
+            appended to the URL including its slashes.
+          schema:
+            type: string
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+        - name: recursive
+          in: query
+          required: false
+          description: Required to delete a directory that still has entries in it.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '204':
+          description: Entry deleted.
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/files:
+    post:
+      tags: [files]
+      operationId: uploadFile
+      summary: Upload a file into a chat's isolated workspace
+      parameters:
+        - name: chatId
+          in: query
+          required: true
+          description: The chat whose isolated workspace the path belongs to.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                destination:
+                  type: string
+                  description: Target directory in the chat's workspace; its home when omitted.
+      responses:
+        '201':
+          description: File stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiFile'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/attachments:
+    post:
+      tags: [attachments]
+      operationId: uploadAttachments
+      summary: Upload files to attach to a later chat message
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '201':
+          description: Attachments stored.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApiAttachment'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats:
+    get:
+      tags: [chats]
+      operationId: listChats
+      summary: List the caller's chats by most recent activity
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: One page of the caller's chats.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChatPage'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      tags: [chats]
+      operationId: sendMessage
+      summary: Send a single user message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiChatRequest'
+      responses:
+        '202':
+          description: Turn started; the answer is not finished yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChatResponse'
+        '400':
+          $ref: '#/components/responses/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats/{chatId}:
+    get:
+      tags: [chats]
+      operationId: getChat
+      summary: Retrieve a chat with its messages
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The chat and its conversation so far.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChatDetail'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+    delete:
+      tags: [chats]
+      operationId: deleteChat
+      summary: Delete a chat
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Chat deleted.
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats/{chatId}/stop:
+    post:
+      tags: [chats]
+      operationId: stopChat
+      summary: Stop a chat that is answering
+      description: >
+        Requests the chat's current turn to abort. Idempotent — stopping a chat that is
+        not answering returns its current state.
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '202':
+          description: Stop requested; the returned summary may still read in_progress while the turn finalizes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChatSummary'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats/{chatId}/events:
+    get:
+      tags: [chats]
+      operationId: streamChat
+      x-internal: true
+      summary: Stream whatever the chat is answering
+      description: >
+        Server-sent events for the chat as a whole, every update of its latest assistant
+        message. Stays open across turns; the message endpoint is the one that ends with
+        a completed answer.
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stream of chat updates.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ApiChatResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats/{chatId}/messages/{messageId}/events:
+    get:
+      tags: [chats]
+      operationId: streamMessage
+      x-internal: true
+      summary: Stream an answer as it is written
+      description: >
+        Server-sent events carrying the same ApiChatResponse the polling endpoint returns,
+        one event per update of the assistant message. The stream ends with the completed
+        answer.
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Stream of answer updates.
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/ApiChatResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+  /api/v1/chats/{chatId}/messages/{messageId}:
+    get:
+      tags: [chats]
+      operationId: getMessage
+      summary: Retrieve an answer of a chat
+      description: >
+        Returns the same ApiChatResponse the POST returned, addressed by the chat and the
+        assistant message id. An answer stays retrievable as long as its chat exists.
+      parameters:
+        - name: chatId
+          in: path
+          required: true
+          description: The chat the answer belongs to, as returned in ApiChatResponse.chatId.
+          schema:
+            type: string
+            format: uuid
+        - name: messageId
+          in: path
+          required: true
+          description: The assistant message id returned as ApiChatResponse.id.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The stored answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiChatResponse'
+        '401':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: >
+        Create and revoke user-bound keys in Settings → Communication channels → API. The complete
+        key is shown once after creation. The key has the form `api-<uid>.<secret>`; the gateway
+        reads the uid segment to route the call to the owner's daemon replica, and the daemon
+        authenticates the whole key against its stored hash.
+  responses:
+    ErrorResponse:
+      description: Error response.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+          example: NOT_IMPLEMENTED
+        message:
+          type: string
+    VmStatusResponse:
+      type: object
+      description: Scoped to the caller's own VM via the API key.
+      properties:
+        status:
+          type: string
+          enum: [RUNNING, STOPPED, STARTING, STOPPING]
+    ApiChatRequest:
+      type: object
+      required: [input]
+      properties:
+        chatId:
+          type: string
+          format: uuid
+          description: >
+            Omit to start a new chat. Pass an
+            existing chatId to continue that chat instead — the message is appended and
+            the model, settings, webSearchEnabled and jurisdictions of the existing chat are
+            reused; this request's copies of those fields are ignored on continuation.
+        model:
+          type: string
+          description: >
+            Model id as returned by GET /api/v1/models (e.g. GPT_6_1_TERRA). The
+            application default is used when omitted.
+        settings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiModelSettingValue'
+          description: >
+            Model-specific config knobs, the same ones the application offers. Discover
+            the keys and allowed values a model takes in GET /api/v1/models.
+        webSearchEnabled:
+          type: boolean
+          default: false
+          description: May be enabled only when the selected model supports web search.
+        input:
+          type: string
+          minLength: 1
+          description: The user's message. This is the only supported content field.
+        skillIds:
+          type: array
+          items:
+            type: string
+          description: Optional skill ID/name/fullName references to make available for this turn.
+        agentId:
+          type: string
+          description: Optional agent ID/name/fullName to answer with; the default agent answers when omitted.
+        attachmentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: >
+            Attachments to hand to the message. Upload through POST /api/v1/attachments
+            first and pass the returned ids here; each attachment is claimed by exactly one message.
+        jurisdictions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiJurisdiction'
+      description: >
+        chatId, model, settings, webSearchEnabled, and jurisdictions give the same control
+        the interactive chat offers, with new-or-continue collapsed into one call. What's
+        deliberately out of scope is conversation shaping: instructions, tools,
+        previous_response_id, stream, and temperature are outside this contract — if
+        present in the JSON body they are accepted but silently ignored, never applied.
+        Only input (plus the config fields above) has effect.
+    ApiModel:
+      type: object
+      description: One model a chat can use, with the settings it takes.
+      properties:
+        id:
+          type: string
+          description: Pass as ApiChatRequest.model.
+        label:
+          type: string
+        description:
+          type: string
+        provider:
+          type: string
+          enum: [OPENAI, ANTHROPIC, GOOGLE, TENSOR_X, OPENROUTER, CODEXIS]
+        status:
+          type: string
+          enum: [UP, DEGRADED, DOWN, UNKNOWN]
+          description: Live provider health.
+        default:
+          type: boolean
+          description: The model used when ApiChatRequest.model is omitted.
+        disabled:
+          type: boolean
+        supportsWebSearch:
+          type: boolean
+          description: Whether ApiChatRequest.webSearchEnabled may be true for this model.
+        settings:
+          type: array
+          description: >
+            Settings this model takes; pass chosen values as ApiChatRequest.settings.
+            Disabled models are listed without settings; otherwise this list describes
+            the accepted settings.
+          items:
+            $ref: '#/components/schemas/ApiModelSetting'
+    ApiModelSetting:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Pass as ApiModelSettingValue.key.
+        label:
+          type: string
+        description:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiModelSettingOption'
+        defaultValue:
+          type: string
+    ApiModelSettingOption:
+      type: object
+      properties:
+        value:
+          type: string
+          description: Pass as ApiModelSettingValue.value.
+        label:
+          type: string
+    ApiJurisdictionOption:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ApiJurisdiction'
+        label:
+          type: string
+    ApiSkill:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Pass in ApiChatRequest.skillIds.
+        name:
+          type: string
+        fullName:
+          type: string
+          description: Unique plugin-qualified name, also accepted in skillIds.
+        description:
+          type: string
+    ApiAgent:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Pass as ApiChatRequest.agentId.
+        name:
+          type: string
+        fullName:
+          type: string
+          description: Unique plugin-qualified name, also accepted as agentId.
+        description:
+          type: string
+    ApiJurisdiction:
+      type: string
+      description: Legal jurisdictions the agent searches in.
+      enum:
+        - CZ
+        - SK
+        - EU
+        - AT
+        - NL
+        - FR
+    ApiModelSettingValue:
+      type: object
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+    ApiChatResponse:
+      type: object
+      description: >
+        One answered turn of a chat. The id is the assistant message id; together with chatId
+        it addresses the answer in GET /api/v1/chats/{chatId}/messages/{messageId} for as long as
+        the chat exists.
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The assistant message id.
+        chatId:
+          type: string
+          format: uuid
+          description: The chat this response belongs to — pass back as chatId to continue it.
+        status:
+          type: string
+          enum: [in_progress, completed]
+        createdAt:
+          type: string
+          format: date-time
+        model:
+          type: string
+          description: >
+            The model the chat uses, which may be a model no longer offered by
+            GET /api/v1/models.
+        text:
+          type: string
+          description: >
+            The answer written so far as markdown, without citations; complete once status
+            is completed. The cited sources are in the parts.
+        parts:
+          type: array
+          description: What the answer is made of, in the order it happened.
+          items:
+            $ref: '#/components/schemas/ApiMessagePart'
+    ApiMessagePart:
+      type: object
+      description: One part of an answer, in the order it happened.
+      properties:
+        partId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [TEXT, REASONING, TOOL, WEB_SEARCH, SKILL, AGENT, FILE]
+        content:
+          type: string
+          description: >
+            HTML, for TEXT and REASONING parts. A TEXT part carries its citations already in
+            place, each an anchor to the source it cites; the same sources are in citations.
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiCitation'
+        toolName:
+          type: string
+          description: The tool that ran, or web_search for the provider's own search.
+        toolCallId:
+          type: string
+        state:
+          type: string
+          enum: [PENDING, COMPLETE, ERROR]
+        query:
+          type: string
+          description: The search query, for a WEB_SEARCH part.
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiSource'
+    ApiCitation:
+      type: object
+      properties:
+        citationId:
+          type: string
+        source:
+          $ref: '#/components/schemas/ApiSource'
+    ApiSource:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [URL, FILE]
+        url:
+          type: string
+        path:
+          type: string
+    ApiFile:
+      type: object
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+          description: Workspace path of the stored file.
+        size:
+          type: integer
+          format: int64
+    ApiAttachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Pass as ApiChatRequest.attachmentIds.
+        name:
+          type: string
+        size:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    ApiFileEntry:
+      type: object
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+          description: Workspace path usable in downloads and deletes.
+        type:
+          type: string
+          enum: [FILE, DIRECTORY, SYMLINK, OTHER]
+        size:
+          type: integer
+          format: int64
+        modifiedTime:
+          type: string
+          format: date-time
+        mimeType:
+          type: string
+    ApiDirectoryListing:
+      type: object
+      properties:
+        path:
+          type: string
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiFileEntry'
+        totalEntries:
+          type: integer
+    ApiChatSummary:
+      type: object
+      properties:
+        chatId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+          enum: [in_progress, completed]
+        createdAt:
+          type: string
+          format: date-time
+        modifiedAt:
+          type: string
+          format: date-time
+        model:
+          type: string
+        pinned:
+          type: boolean
+        webSearchEnabled:
+          type: boolean
+        jurisdictions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiJurisdiction'
+    ApiChatPage:
+      type: object
+      properties:
+        chats:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiChatSummary'
+        offset:
+          type: integer
+        limit:
+          type: integer
+        totalCount:
+          type: integer
+    ApiChatDetail:
+      type: object
+      properties:
+        chat:
+          $ref: '#/components/schemas/ApiChatSummary'
+        messages:
+          type: array
+          description: The conversation in order; assistant messages carry parts.
+          items:
+            $ref: '#/components/schemas/ApiChatMessage'
+    ApiChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [USER, ASSISTANT]
+        status:
+          type: string
+          enum: [in_progress, completed]
+        createdAt:
+          type: string
+          format: date-time
+        text:
+          type: string
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApiMessagePart'
+    ApiDirectory:
+      type: object
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+          description: Workspace path of the created directory, usable as an upload destination.

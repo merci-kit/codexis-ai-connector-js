@@ -1,0 +1,21 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.idea/
+*.log
+
+# Generated example output
+examples/.logs/
+examples/.out/
+
+# Secrets — never commit
+secret.env
+*.secret
+.env
+.env.*
+
+# Local-only working data — not published
+.inspiration/
+artifacts/
+.openchamber/
