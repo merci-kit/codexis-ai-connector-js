@@ -1,7 +1,13 @@
-# merci-cdx-connector
+# codexis-ai-connector-js
 
 Standalone Node.js client for the [CODEXIS AI Agent API](https://docs.codexis.ai/codexis-ai-2-0/integrace/api/),
 pluggable into Merci SDK as a code-agent subagent.
+
+> **Unofficial project.** This client is developed by Merci and is not affiliated
+> with, endorsed by, or supported by ATLAS Software or CODEXIS AI. It is built
+> against the public CODEXIS AI API specification. CODEXIS AI itself is a licensed
+> commercial product of ATLAS Software; using it requires a separate licence and
+> an API key created in the CODEXIS AI application.
 
 **Status:** implemented and verified against the live API. The core client, fluent
 v2 session, Merci adapter, API v1 chats/files, vendored OpenAPI specs and the
@@ -10,21 +16,27 @@ covered v2 metadata and a `READ_ONLY` turn, v1 chat plus workspace read, a real
 Merci lead delegating through the `task` tool, and the hosted MCP server. Every
 live test chat was deleted. No production deployment yet.
 
+## Install
+
+```bash
+npm install @merci-kit/codexis-ai-connector-js
+```
+
 ## Why this shape
 
 CODEXIS AI is a **peer agent**, not an LLM provider. It owns chats, tools,
 citations and HITL. The connector is therefore:
 
-- a **standalone client** (`@merci/codexis`) with no `merci-sdk` dependency;
-- a **Merci adapter** (`@merci/codexis/merci`) that returns the plain profile
+- a **standalone client** (`@merci-kit/codexis-ai-connector-js`) with no `merci-sdk` dependency;
+- a **Merci adapter** (`@merci-kit/codexis-ai-connector-js/merci`) that returns the plain profile
   `withTaskAgents` accepts;
-- an **optional MCP shortcut** (`@merci/codexis/mcp`) for the hosted
+- an **optional MCP shortcut** (`@merci-kit/codexis-ai-connector-js/mcp`) for the hosted
   `https://vm.codexis.ai/mcp` server.
 
 It is **not** an `oai`/`aai`/`gai` provider, and it does **not** reimplement the
 MCP server Codexis already ships.
 
-## Install / run
+## Development
 
 ```bash
 npm install
@@ -53,7 +65,7 @@ works and takes precedence. `secret.env` is gitignored; use
 
 ## Examples
 
-The [`examples/`](examples/README.md) directory contains eight end-to-end
+The [`examples/`](https://github.com/merci-kit/codexis-ai-connector-js/tree/main/examples) directory contains eight end-to-end
 programs in the style of the Merci SDK examples: styled logging, `[AUDIT-*]`
 frames, checks, run logs and artifacts on disk. 01–03 are the foundation; 04–08
 are the real-life workflows.
@@ -84,7 +96,7 @@ the examples README for artifacts, flags and cleanup.
 ## Fluent client
 
 ```js
-import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client, account } = await initializeCodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,
@@ -113,7 +125,7 @@ const answer = await session.run({
 
 ```js
 import { withTaskAgents } from 'merci-sdk';
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 
 withTaskAgents({
     client: merciClient,
@@ -134,14 +146,14 @@ The profile is a plain object with `name`, `description`, `execute`, `requiresAn
 objective at matter-goal level: the specialist inherits it, so it must not
 contain the lead's own tool instructions.
 
-See [`docs/INTEROP-HARDENING.md`](docs/INTEROP-HARDENING.md) for the full
+See [`docs/INTEROP-HARDENING.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/INTEROP-HARDENING.md) for the full
 boundary rules, the example audit checklist, and the suggested Merci SDK
 changes.
 
 ## Direct tools (optional)
 
 ```js
-import { createCodexisTools } from '@merci/codexis/merci';
+import { createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const tools = createCodexisTools({ client: codexisClient });
 session.withAdditionalTools({ tools });
@@ -189,7 +201,7 @@ The fluent `session()` stays v2.
 ## Hosted MCP adapter
 
 ```js
-import { createCodexisMcpTools } from '@merci/codexis/mcp';
+import { createCodexisMcpTools } from '@merci-kit/codexis-ai-connector-js/mcp';
 
 const tools = await createCodexisMcpTools({ apiKey: process.env.CODEXISAI_API_KEY });
 // tools: 39 hosted Codexis MCP tools, e.g. chat_create, message_send, message_watch
@@ -202,12 +214,12 @@ tool against `https://vm.codexis.ai/mcp`.
 
 ## Documents
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — shape analysis, options, phases, risks.
-- [`docs/CLIENT-API.md`](docs/CLIENT-API.md) — fluent/event-driven surface.
-- [`docs/REUSE.md`](docs/REUSE.md) — exactly which Merci helpers are reusable.
-- [`docs/SECURITY.md`](docs/SECURITY.md) — credentials, capabilities, data boundary.
-- [`docs/LIVE-VERIFICATION.md`](docs/LIVE-VERIFICATION.md) — captured live output, commands and cleanup.
-- [`docs/INTEROP-HARDENING.md`](docs/INTEROP-HARDENING.md) — instruction boundaries, audit honesty, untrusted output, concurrency, and Merci SDK asks.
+- [`docs/ARCHITECTURE.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/ARCHITECTURE.md) — shape analysis, options, phases, risks.
+- [`docs/CLIENT-API.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/CLIENT-API.md) — fluent/event-driven surface.
+- [`docs/REUSE.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/REUSE.md) — exactly which Merci helpers are reusable.
+- [`docs/SECURITY.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/SECURITY.md) — credentials, capabilities, data boundary.
+- [`docs/LIVE-VERIFICATION.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/LIVE-VERIFICATION.md) — captured live output, commands and cleanup.
+- [`docs/INTEROP-HARDENING.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/docs/INTEROP-HARDENING.md) — instruction boundaries, audit honesty, untrusted output, concurrency, and Merci SDK asks.
 
 ## Repository map
 
@@ -258,7 +270,7 @@ keys per environment, rotate them on a schedule, and never commit them.
 
 ## Sources
 
-- Vendored specs and checksums: [`spec/README.md`](spec/README.md)
+- Vendored specs and checksums: [`spec/README.md`](https://github.com/merci-kit/codexis-ai-connector-js/blob/main/spec/README.md)
 - OpenAPI v1: <https://docs.codexis.ai/content-assets/api/openapi.yaml>
 - OpenAPI v2: <https://docs.codexis.ai/content-assets/api/agent-v2.yaml>
 - Codexis MCP: <https://docs.codexis.ai/codexis-ai-2-0/integrace/mcp/>

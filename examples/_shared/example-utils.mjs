@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @file Shared example plumbing for the `@merci/codexis` real-life examples.
+ * @file Shared example plumbing for the `@merci-kit/codexis-ai-connector-js` real-life examples.
  * @version 0.1.0
  *
  * The Merci SDK examples share one bootstrap/observability layer

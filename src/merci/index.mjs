@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * @file Public surface of `@merci/codexis/merci`.
+ * @file Public surface of `@merci-kit/codexis-ai-connector-js/merci`.
  * @version 0.1.0
  */
 export { createCodexisProfile } from './profile.mjs';

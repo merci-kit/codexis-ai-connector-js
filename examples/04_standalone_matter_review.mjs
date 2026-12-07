@@ -3,7 +3,7 @@
 /**
  * Example 04 — Standalone matter review: one contract, two turns, real files.
  *
- * A realistic single-matter session for the standalone `@merci/codexis` client:
+ * A realistic single-matter session for the standalone `@merci-kit/codexis-ai-connector-js` client:
  *
  *   1. upload the contract and the client's instruction once (v2 attachments);
  *   2. create a READ_ONLY chat with CZ/EU jurisdictions and the account's

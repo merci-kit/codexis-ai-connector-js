@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>API Reference — merci-cdx-connector v0.1.0</title>
+    <title>API Reference — codexis-ai-connector-js v0.1.0</title>
     <meta name="description" content="Fluent Codexis session, events, API v1, Merci profile + tools, hosted MCP, errors and HITL."/>
-    <link rel="canonical" href="https://merci-kit.github.io/merci-cdx-connector/api_reference.html"/>
+    <link rel="canonical" href="https://merci-kit.github.io/codexis-ai-connector-js/api_reference.html"/>
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
     <link as="style" href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter%3Awght%40400%3B500%3B600%3B700%3B900&family=Fira+Code%3Awght%40400%3B600" onload="this.rel='stylesheet'" rel="stylesheet"/>
@@ -21,7 +21,7 @@
                 <a class="flex items-center gap-3" href="index.html">
                     <span class="flex h-8 w-12 items-center justify-center rounded-md bg-blue-600 font-mono text-sm font-black text-white">CX</span>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">merci-cdx-connector</h1>
+                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">codexis-ai-connector-js</h1>
                         <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">v0.1.0</span>
                     </div>
                 </a>
@@ -51,15 +51,15 @@
         <div class="flex flex-col-reverse lg:flex-row gap-10">
             <div class="lg:w-3/4 space-y-12">
                 <div>
-                    <h1 class="text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">merci-cdx-connector API Reference</h1>
-                    <p class="mt-4 text-lg text-[var(--text-secondary)]">The <code class="inline">@merci/codexis</code> v0.1.0 surface, grouped by task. Hand-written from JSDoc + <code class="inline">docs/CLIENT-API.md</code>; <code class="inline">dist/types</code> is authoritative for exact types.</p>
-                    <p class="mt-2 text-sm text-[var(--text-secondary)]">Start: <a href="getting_started.html">Getting Started</a> · runnable calls in <a href="https://github.com/merci-kit/merci-cdx-connector/tree/main/examples">examples/ (01–08)</a> · design in <a href="https://github.com/merci-kit/merci-cdx-connector/tree/main/docs">docs/*.md</a>.</p>
+                    <h1 class="text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">codexis-ai-connector-js API Reference</h1>
+                    <p class="mt-4 text-lg text-[var(--text-secondary)]">The <code class="inline">@merci-kit/codexis-ai-connector-js</code> v0.1.0 surface, grouped by task. Hand-written from JSDoc + <code class="inline">docs/CLIENT-API.md</code>; <code class="inline">dist/types</code> is authoritative for exact types.</p>
+                    <p class="mt-2 text-sm text-[var(--text-secondary)]">Start: <a href="getting_started.html">Getting Started</a> · runnable calls in <a href="https://github.com/merci-kit/codexis-ai-connector-js/tree/main/examples">examples/ (01–08)</a> · design in <a href="https://github.com/merci-kit/codexis-ai-connector-js/tree/main/docs">docs/*.md</a>.</p>
                 </div>
                 <section id="bootstrap" class="space-y-4">
                     <h2>1. Client Lifecycle and Bootstrap</h2>
                     <div class="api-card">
                         <h3 class="font-bold text-[var(--text-primary)] !mt-0">Core factory functions</h3>
-                        <div class="code-block mt-3"><pre><code>import { CodexisClient, initializeCodexisClient } from '@merci/codexis';
+                        <div class="code-block mt-3"><pre><code>import { CodexisClient, initializeCodexisClient } from '@merci-kit/codexis-ai-connector-js';
 
 const { client, account } = await initializeCodexisClient({ apiKey });
 const direct = new CodexisClient({ apiKey }); // no network call</code></pre></div>
@@ -127,7 +127,7 @@ await client.v1.files.upload({ chatId: receipt.chatId, file: './a.pdf', destinat
                 <section id="merci" class="space-y-4">
                     <h2>5. Merci Adapter</h2>
                     <div class="api-card">
-                        <div class="code-block mt-3"><pre><code>import { createCodexisProfile, createCodexisTools } from '@merci/codexis/merci';
+                        <div class="code-block mt-3"><pre><code>import { createCodexisProfile, createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 withTaskAgents({ client: merciClient, agents: [
   createCodexisProfile({ client: codexisClient, reuse: 'thread', chatKey: ({ session }) => String(session?._threadId) })
@@ -139,7 +139,7 @@ session.withAdditionalTools({ tools: createCodexisTools({ client: codexisClient 
                 <section id="mcp" class="space-y-4">
                     <h2>6. Hosted MCP Adapter</h2>
                     <div class="api-card">
-                        <div class="code-block mt-3"><pre><code>import { createCodexisMcpTools } from '@merci/codexis/mcp';
+                        <div class="code-block mt-3"><pre><code>import { createCodexisMcpTools } from '@merci-kit/codexis-ai-connector-js/mcp';
 const tools = await createCodexisMcpTools({ apiKey }); // 39 tools via Merci McpClient
 await tools.stop();</code></pre></div>
                         <p class="mt-4 text-sm text-[var(--text-secondary)]">Thin wiring over <code class="inline">https://vm.codexis.ai/mcp</code> through Merci's existing <code class="inline">McpClient</code> — no reimplementation, no second server. Live check listed 39 tools and executed read-only <code class="inline">identity_get</code>.</p>
@@ -191,7 +191,7 @@ catch (e) {
             <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
                 <div class="flex items-center gap-2">
                     <span class="flex h-6 w-9 items-center justify-center rounded bg-blue-600 font-mono text-[10px] font-black text-white">CX</span>
-                    <span class="font-bold text-sm text-[var(--text-primary)]">merci-cdx-connector</span>
+                    <span class="font-bold text-sm text-[var(--text-primary)]">codexis-ai-connector-js</span>
                     <span class="text-xs font-mono text-[var(--text-secondary)]">v0.1.0</span>
                 </div>
                 <p class="text-xs text-[var(--text-secondary)]">© 2026 · Apache-2.0</p>
@@ -199,7 +199,7 @@ catch (e) {
                     <a href="index.html" class="hover:text-[var(--primary-color)]">Overview</a>
                     <a href="getting_started.html" class="hover:text-[var(--primary-color)]">Getting Started</a>
                     <a href="tutorials.html" class="hover:text-[var(--primary-color)]">Tutorials</a>
-                    <a href="https://github.com/merci-kit/merci-cdx-connector" class="hover:text-[var(--primary-color)]">GitHub</a>
+                    <a href="https://github.com/merci-kit/codexis-ai-connector-js" class="hover:text-[var(--primary-color)]">GitHub</a>
                 </nav>
             </div>
         </div>

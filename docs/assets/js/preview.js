@@ -2,7 +2,7 @@
  *
  * Shared preview engine for index.html and demo.html.
  *
- * Shape selects the integration surface (@merci/codexis, /merci profile,
+ * Shape selects the integration surface (@merci-kit/codexis-ai-connector-js, /merci profile,
  * /merci tools, /mcp). Pattern selects the workflow inside that surface.
  * Changing either one re-renders the driver snippet and resets the simulated
  * telemetry, so no control is decorative.
@@ -19,7 +19,7 @@
                 ['v1', 'API v1 + Files'],
             ],
             snippets: {
-                quickstart: `import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+                quickstart: `import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client } = await initializeCodexisClient({
   apiKey: process.env.CODEXISAI_API_KEY,
@@ -34,7 +34,7 @@ const session = client.session()
 const answer = await session.run({
   initialInput: 'Zkontroluj výpovědní lhůty v přiložené smlouvě.',
 });`,
-                hitl: `import { initializeCodexisClient, CodexisInteractionRequired } from '@merci/codexis';
+                hitl: `import { initializeCodexisClient, CodexisInteractionRequired } from '@merci-kit/codexis-ai-connector-js';
 
 const { client } = await initializeCodexisClient({ apiKey: process.env.CODEXISAI_API_KEY });
 const session = client.session().withCapabilities('READ_ONLY');
@@ -51,7 +51,7 @@ try {
     freeText: 'Použij české právo.',
   });
 }`,
-                reuse: `import { initializeCodexisClient } from '@merci/codexis';
+                reuse: `import { initializeCodexisClient } from '@merci-kit/codexis-ai-connector-js';
 
 const { client } = await initializeCodexisClient({ apiKey: process.env.CODEXISAI_API_KEY });
 
@@ -89,7 +89,7 @@ await client.v1.files.upload({
             ],
             snippets: {
                 delegation: `import { withTaskAgents } from 'merci-sdk';
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 
 withTaskAgents({
   client: merciClient,
@@ -105,7 +105,7 @@ withTaskAgents({
 // The lead model now sees a \`codexis\` profile and calls
 // task({ subagent_type: 'codexis', prompt })`,
                 twice: `import { withTaskAgents } from 'merci-sdk';
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const profile = createCodexisProfile({
   client: codexisClient,
@@ -118,7 +118,7 @@ withTaskAgents({ client: merciClient, agents: [profile] });
 // Lead: task -> intake review; task -> board memo.
 // Both delegations land in the same cited chat.`,
                 hitl: `import { withTaskAgents } from 'merci-sdk';
-import { createCodexisProfile, createCodexisTools } from '@merci/codexis/merci';
+import { createCodexisProfile, createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 withTaskAgents({
   client: merciClient,
@@ -141,7 +141,7 @@ session.withAdditionalTools({ tools: createCodexisTools({ client: codexisClient 
                 ['upload', 'Opt-in Upload'],
             ],
             snippets: {
-                quickstart: `import { createCodexisTools } from '@merci/codexis/merci';
+                quickstart: `import { createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const tools = createCodexisTools({
   client: codexisClient,
@@ -151,7 +151,7 @@ const tools = createCodexisTools({
 session.withAdditionalTools({ tools });
 
 // The model can call codexis_ask, codexis_answer and codexis_status.`,
-                hitl: `import { createCodexisTools } from '@merci/codexis/merci';
+                hitl: `import { createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const tools = createCodexisTools({ client: codexisClient });
 session.withAdditionalTools({ tools });
@@ -160,7 +160,7 @@ session.withAdditionalTools({ tools });
 //   codexis_status  -> read the snapshot
 //   codexis_answer  -> { toolCallId, revision, selectedPositions }
 // codexis_answer is approval-gated: a human sees the exact question first.`,
-                upload: `import { createCodexisTools } from '@merci/codexis/merci';
+                upload: `import { createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const tools = createCodexisTools({
   client: codexisClient,
@@ -180,7 +180,7 @@ session.withAdditionalTools({ tools });
                 ['identity', 'Read-only Identity'],
             ],
             snippets: {
-                quickstart: `import { createCodexisMcpTools } from '@merci/codexis/mcp';
+                quickstart: `import { createCodexisMcpTools } from '@merci-kit/codexis-ai-connector-js/mcp';
 
 const tools = await createCodexisMcpTools({
   apiKey: process.env.CODEXISAI_API_KEY,
@@ -188,7 +188,7 @@ const tools = await createCodexisMcpTools({
 
 console.log(tools.length);   // 39 hosted Codexis tools, e.g. chat_create
 await tools.stop();`,
-                watch: `import { createCodexisMcpTools } from '@merci/codexis/mcp';
+                watch: `import { createCodexisMcpTools } from '@merci-kit/codexis-ai-connector-js/mcp';
 
 const tools = await createCodexisMcpTools({ apiKey: process.env.CODEXISAI_API_KEY });
 session.withAdditionalTools({ tools });
@@ -197,7 +197,7 @@ session.withAdditionalTools({ tools });
 //   chat_create -> message_send -> message_watch
 //   WAIT_TIMEOUT       -> call message_watch again (turn continues)
 //   INPUT_REQUIRED     -> question_answer with the pending toolCallId`,
-                identity: `import { createCodexisMcpTools } from '@merci/codexis/mcp';
+                identity: `import { createCodexisMcpTools } from '@merci-kit/codexis-ai-connector-js/mcp';
 
 const tools = await createCodexisMcpTools({ apiKey: process.env.CODEXISAI_API_KEY });
 

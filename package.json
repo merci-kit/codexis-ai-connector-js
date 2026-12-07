@@ -1,8 +1,20 @@
 {
-  "name": "@merci/codexis",
+  "name": "@merci-kit/codexis-ai-connector-js",
   "version": "0.1.0",
-  "description": "Standalone Node.js client for the CODEXIS AI Agent API, pluggable into Merci SDK as a subagent.",
+  "description": "Unofficial JavaScript client and Merci SDK subagent connector for the CODEXIS AI Agent API.",
   "type": "module",
+  "author": "Merci",
+  "homepage": "https://merci-kit.github.io/codexis-ai-connector-js/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/merci-kit/codexis-ai-connector-js.git"
+  },
+  "bugs": {
+    "url": "https://github.com/merci-kit/codexis-ai-connector-js/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./src/index.mjs",
   "types": "./dist/types/src/index.d.mts",
   "exports": {
@@ -35,6 +47,8 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "prepack": "npm run build:types",
+    "prepublishOnly": "npm run typecheck && npm test",
     "test": "node --test test/unit/*.test.mjs test/integration/*.test.mjs test/contract/*.test.mjs",
     "test:contract": "node --test test/contract/*.test.mjs",
     "typecheck": "tsc --noEmit",
@@ -54,10 +68,15 @@
   },
   "keywords": [
     "codexis",
+    "codexis-ai",
     "legal",
+    "legaltech",
     "agent",
+    "mcp",
     "merci",
-    "connector"
+    "merci-sdk",
+    "connector",
+    "javascript"
   ],
   "license": "Apache-2.0",
   "peerDependencies": {

@@ -13,15 +13,15 @@ adapter accepts injected `MerciEventEmitter`, `InactivityTimeoutPolicy` and
 
 | Layer | May depend on `merci-sdk`? | Why |
 |---|---|---|
-| `@merci/codexis` core | **No** (optional injected interfaces only) | Must work in any Node app, CLI, worker or other agent framework. |
-| `@merci/codexis/merci` | **Yes**, optional peer | It is the Merci integration layer; using Merci's emitter, timeout policy and limits is the point. |
-| `@merci/codexis/mcp` | **Yes**, optional peer | It uses `McpClient` / `loadMcpTools` from `merci-sdk/tools`. |
+| `@merci-kit/codexis-ai-connector-js` core | **No** (optional injected interfaces only) | Must work in any Node app, CLI, worker or other agent framework. |
+| `@merci-kit/codexis-ai-connector-js/merci` | **Yes**, optional peer | It is the Merci integration layer; using Merci's emitter, timeout policy and limits is the point. |
+| `@merci-kit/codexis-ai-connector-js/mcp` | **Yes**, optional peer | It uses `McpClient` / `loadMcpTools` from `merci-sdk/tools`. |
 
 The core can still **accept** Merci primitives through narrow interfaces:
 
 ```js
 import { MerciEventEmitter, InactivityTimeoutPolicy } from 'merci-sdk';
-import { CodexisClient } from '@merci/codexis';
+import { CodexisClient } from '@merci-kit/codexis-ai-connector-js';
 
 const client = new CodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,
@@ -150,7 +150,7 @@ Reject. The core would no longer be standalone, and the dependency graph would b
 
 ```js
 import { MerciEventEmitter } from 'merci-sdk';
-import { CodexisClient } from '@merci/codexis';
+import { CodexisClient } from '@merci-kit/codexis-ai-connector-js';
 
 const client = new CodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,

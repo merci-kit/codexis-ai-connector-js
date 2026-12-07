@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Getting Started — merci-cdx-connector v0.1.0</title>
-    <meta name="description" content="Install @merci/codexis, verify the key, run the first READ_ONLY turn, then delegate through Merci task."/>
-    <link rel="canonical" href="https://merci-kit.github.io/merci-cdx-connector/getting_started.html"/>
+    <title>Getting Started — codexis-ai-connector-js v0.1.0</title>
+    <meta name="description" content="Install @merci-kit/codexis-ai-connector-js, verify the key, run the first READ_ONLY turn, then delegate through Merci task."/>
+    <link rel="canonical" href="https://merci-kit.github.io/codexis-ai-connector-js/getting_started.html"/>
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
     <link as="style" href="https://fonts.googleapis.com/css2?display=swap&amp;family=Inter%3Awght%40400%3B500%3B600%3B700%3B900&family=Fira+Code%3Awght%40400%3B600" onload="this.rel='stylesheet'" rel="stylesheet"/>
@@ -21,7 +21,7 @@
                 <a class="flex items-center gap-3" href="index.html">
                     <span class="flex h-8 w-12 items-center justify-center rounded-md bg-blue-600 font-mono text-sm font-black text-white">CX</span>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">merci-cdx-connector</h1>
+                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">codexis-ai-connector-js</h1>
                         <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">v0.1.0</span>
                     </div>
                 </a>
@@ -62,7 +62,7 @@ npm test             # 48 offline tests, no key, no credits
 npm run typecheck    # tsc --noEmit (JSDoc types, strict)
 npm run build:types  # dist/types/*.d.mts</code></pre></div>
                 </div>
-                <div class="callout-info"><span class="font-bold">Note:</span> the package name is <code class="inline">@merci/codexis</code> with subpaths <code class="inline">@merci/codexis/merci</code> and <code class="inline">@merci/codexis/mcp</code>.</div>
+                <div class="callout-info"><span class="font-bold">Note:</span> the package name is <code class="inline">@merci-kit/codexis-ai-connector-js</code> with subpaths <code class="inline">@merci-kit/codexis-ai-connector-js/merci</code> and <code class="inline">@merci-kit/codexis-ai-connector-js/mcp</code>.</div>
             </section>
             <section id="key" class="space-y-4">
                 <h2>2. API key</h2>
@@ -89,7 +89,7 @@ node scripts/live-mcp.mjs     # list hosted MCP tools, no turn</code></pre></div
                 <h2>4. First READ_ONLY turn</h2>
                 <div class="code-block-wrapper">
                     <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
-                    <div class="code-block"><pre><code>import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+                    <div class="code-block"><pre><code>import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client } = await initializeCodexisClient({ apiKey: process.env.CODEXISAI_API_KEY });
 
@@ -113,7 +113,7 @@ node examples/02_session.mjs --delete  # delete the chat afterwards</code></pre>
                 <div class="code-block-wrapper">
                     <button class="copy-code-btn absolute top-3 right-3 flex items-center gap-1.5 text-slate-400 hover:text-white p-2 rounded-md bg-slate-800/50"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3z"/></svg><span>Copy</span></button>
                     <div class="code-block"><pre><code>import { withTaskAgents } from 'merci-sdk';
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 
 withTaskAgents({
   client: merciClient,
@@ -145,7 +145,7 @@ node scripts/live-merci-delegation.mjs  # real lead -&gt; task -&gt; Codexis</co
             <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
                 <div class="flex items-center gap-2">
                     <span class="flex h-6 w-9 items-center justify-center rounded bg-blue-600 font-mono text-[10px] font-black text-white">CX</span>
-                    <span class="font-bold text-sm text-[var(--text-primary)]">merci-cdx-connector</span>
+                    <span class="font-bold text-sm text-[var(--text-primary)]">codexis-ai-connector-js</span>
                     <span class="text-xs font-mono text-[var(--text-secondary)]">v0.1.0</span>
                 </div>
                 <p class="text-xs text-[var(--text-secondary)]">© 2026 · Apache-2.0</p>
@@ -153,7 +153,7 @@ node scripts/live-merci-delegation.mjs  # real lead -&gt; task -&gt; Codexis</co
                     <a href="index.html" class="hover:text-[var(--primary-color)]">Overview</a>
                     <a href="tutorials.html" class="hover:text-[var(--primary-color)]">Tutorials</a>
                     <a href="api_reference.html" class="hover:text-[var(--primary-color)]">API</a>
-                    <a href="https://github.com/merci-kit/merci-cdx-connector" class="hover:text-[var(--primary-color)]">GitHub</a>
+                    <a href="https://github.com/merci-kit/codexis-ai-connector-js" class="hover:text-[var(--primary-color)]">GitHub</a>
                 </nav>
             </div>
         </div>

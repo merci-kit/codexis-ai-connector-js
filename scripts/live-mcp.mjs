@@ -4,7 +4,7 @@
  * Live hosted MCP adapter check.
  *
  * Connects to the Codexis-hosted MCP server through Merci's `McpClient` and
- * lists the tools `@merci/codexis/mcp` returns. No Codexis turn is started, so
+ * lists the tools `@merci-kit/codexis-ai-connector-js/mcp` returns. No Codexis turn is started, so
  * this spends no credits. It does use the real network and API key.
  *
  * Run: node scripts/live-mcp.mjs

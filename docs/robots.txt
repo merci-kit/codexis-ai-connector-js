@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://merci-kit.github.io/merci-cdx-connector/sitemap.xml
+Sitemap: https://merci-kit.github.io/codexis-ai-connector-js/sitemap.xml

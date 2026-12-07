@@ -464,7 +464,7 @@ console.log('Consensus Verdict:', verdict);`,
         updateCodeDisplay();
     }
 
-    // Local addition for merci-cdx-connector: expose the tokenizer so page-local
+    // Local addition for codexis-ai-connector-js: expose the tokenizer so page-local
     // previews (index.html, demo.html) highlight with the exact same palette.
     window.__cxHighlightSyntax = highlightSyntax;
 

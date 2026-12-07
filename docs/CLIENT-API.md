@@ -4,7 +4,7 @@
 `src/stream.mjs`) plus API v1 resources (`src/resources/v1.mjs`). The Merci
 adapter is in `src/merci/`, the hosted MCP adapter in `src/mcp/`, and the
 vendored specs in `spec/`. See `npm test`.
-**Goal:** the standalone `@merci/codexis` client should feel like the Merci SDK client: fluent builders, terminal `run()`/`step()`, an async-iterable event stream, and a client/session event emitter. It must remain usable without `merci-sdk`.
+**Goal:** the standalone `@merci-kit/codexis-ai-connector-js` client should feel like the Merci SDK client: fluent builders, terminal `run()`/`step()`, an async-iterable event stream, and a client/session event emitter. It must remain usable without `merci-sdk`.
 
 ---
 
@@ -32,7 +32,7 @@ This mirrors Merci's `client.session(model).withX(...).run({ initialInput })` an
 ## 2. Initialization
 
 ```js
-import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client, account } = await initializeCodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,   // or options.apiKey
@@ -49,7 +49,7 @@ resolves credentials, constructs the client, performs `GET /me`, and returns
 `{ client, account }`. For a pure construction without a network call:
 
 ```js
-import { CodexisClient } from '@merci/codexis';
+import { CodexisClient } from '@merci-kit/codexis-ai-connector-js';
 const client = new CodexisClient({ apiKey });
 ```
 
@@ -70,7 +70,7 @@ and optional logs.
 ## 3. Fluent session
 
 ```js
-import { CODEXIS_EVENTS } from '@merci/codexis';
+import { CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const session = client.session()
     .withThreadId('matter-42')                  // stable chat key
@@ -560,7 +560,7 @@ Rules:
 ## 13. A complete example
 
 ```js
-import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client, account } = await initializeCodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,
@@ -593,7 +593,7 @@ console.log(answer);
 The same session can be registered as a Merci subagent:
 
 ```js
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 import { withTaskAgents } from 'merci-sdk';
 
 withTaskAgents({

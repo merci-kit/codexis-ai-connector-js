@@ -18,9 +18,9 @@ against the live server. Live v1 and v2 chats were deleted.
 
 Build **one package with three layers**:
 
-1. a **standalone, zero-dependency Codexis client** (`@merci/codexis`) that owns auth, HTTP, SSE, pagination, attachments, errors and retries — with a Merci-shaped fluent/event-driven API (`client.session().withX().run()`);
-2. a **Merci adapter** (`@merci/codexis/merci`) that projects that client as a **code-agent subagent** through `withTaskAgents({ agents: [{ execute }] })`, and optionally as a small `codexis_ask` tool;
-3. an **optional MCP shortcut** (`@merci/codexis/mcp`) that wires the Codexis-hosted MCP server through Merci's existing `McpClient`.
+1. a **standalone, zero-dependency Codexis client** (`@merci-kit/codexis-ai-connector-js`) that owns auth, HTTP, SSE, pagination, attachments, errors and retries — with a Merci-shaped fluent/event-driven API (`client.session().withX().run()`);
+2. a **Merci adapter** (`@merci-kit/codexis-ai-connector-js/merci`) that projects that client as a **code-agent subagent** through `withTaskAgents({ agents: [{ execute }] })`, and optionally as a small `codexis_ask` tool;
+3. an **optional MCP shortcut** (`@merci-kit/codexis-ai-connector-js/mcp`) that wires the Codexis-hosted MCP server through Merci's existing `McpClient`.
 
 Do **not** implement Codexis as an `oai`/`aai`/`gai` provider, and do **not** build a new MCP server: Codexis already ships one. The standalone client is the product; the subagent is a thin adapter, not the client's identity. This is the same ports-and-adapters split Merci's own guidelines require (`GUIDELINES.md` §4): generic core, domain adapter.
 
@@ -277,16 +277,16 @@ Three packages (`core`, `merci`, `mcp`) mean three versions, three release pipel
 ### 5.1 One package, three layers
 
 ```text
-@merci/codexis                 # zero-dependency core (no merci-sdk import)
-  ├─ @merci/codexis/merci      # Merci adapter (peer: merci-sdk >= 0.27)
-  └─ @merci/codexis/mcp        # optional MCP wiring (peer: merci-sdk/tools)
+@merci-kit/codexis-ai-connector-js                 # zero-dependency core (no merci-sdk import)
+  ├─ @merci-kit/codexis-ai-connector-js/merci      # Merci adapter (peer: merci-sdk >= 0.27)
+  └─ @merci-kit/codexis-ai-connector-js/mcp        # optional MCP wiring (peer: merci-sdk/tools)
 ```
 
 `package.json` `exports` mirrors Merci's style:
 
 ```json
 {
-  "name": "@merci/codexis",
+  "name": "@merci-kit/codexis-ai-connector-js",
   "type": "module",
   "engines": { "node": ">=22.13.0" },
   "exports": {
@@ -347,7 +347,7 @@ The subagent is a **projection** of the client, not its identity. Keep the depen
 The client has two levels: a resource client (power users) and a **fluent session builder** (the Merci-like path). Full details in [`CLIENT-API.md`](./CLIENT-API.md).
 
 ```js
-import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci/codexis';
+import { initializeCodexisClient, CODEXIS_EVENTS } from '@merci-kit/codexis-ai-connector-js';
 
 const { client, account } = await initializeCodexisClient({
     apiKey: process.env.CODEXISAI_API_KEY,
@@ -413,10 +413,10 @@ Design rules:
 ### 6.2 Merci subagent adapter
 
 ```js
-import { createCodexisProfile } from '@merci/codexis/merci';
+import { createCodexisProfile } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const codexisAgent = createCodexisProfile({
-    client,                             // @merci/codexis CodexisClient
+    client,                             // @merci-kit/codexis-ai-connector-js CodexisClient
     name: 'codexis',
     description: 'Czech, Slovak and EU legal research and document review via CODEXIS AI.',
     chat: {
@@ -458,7 +458,7 @@ The profile's `description` is what the lead model sees in the roster; it must s
 For sessions that want the Merci model to keep control:
 
 ```js
-import { createCodexisTools } from '@merci/codexis/merci';
+import { createCodexisTools } from '@merci-kit/codexis-ai-connector-js/merci';
 
 const tools = createCodexisTools({
     codexis,
@@ -520,7 +520,7 @@ This is the "LLM subagent with Codexis tools" shape: useful for multi-step work,
 ## 7. Repository layout
 
 ```text
-merci-cdx-connector/
+codexis-ai-connector-js/
 ├── package.json                     # ESM, Node >=22.13, exports, types
 ├── tsconfig.json                    # allowJs + checkJs + strict
 ├── tsconfig.build.json              # declarations -> dist/types
@@ -845,7 +845,7 @@ Tests run the real client against it; no live key, no credits.
 8. **Prompt injection through documents.** Codexis reads user documents and web pages. Treat its answer as untrusted data; do not let it silently become instructions in the Merci lead.
 9. **API drift.** The v1 spec is `0.1.0-draft`; v2 is `2.0.0`. Contract tests and a pinned spec are required. The v2 YAML has duplicate anchors; the `yaml` package parses it, but a naive parser may not.
 10. **Licensing of vendored specs.** Confirm that the OpenAPI files may be redistributed in the repository; otherwise fetch them in a dev script and check only a hash.
-11. **Naming and trademarks.** The API calls itself CDX / CODEXIS; `@merci/codexis` may imply vendor endorsement. Confirm the naming with the brand owner and keep one product spelling.
+11. **Naming and trademarks.** The API calls itself CDX / CODEXIS; `@merci-kit/codexis-ai-connector-js` may imply vendor endorsement. Confirm the naming with the brand owner and keep one product spelling.
 12. **Multi-tenant keys.** A hosted connector must not share one API key across tenants; the client should accept a key per instance and never cache credentials globally.
 13. **Feature flags can lie.** `GET /me/features` returned `flags.projects: false` while `GET /projects` returned `200` with an empty list. Probe the endpoint or treat projects as optional; do not hard-block on the flag alone.
 14. **Model catalog drift.** The live account's default was `GPT_6_2_SOL`, but the catalog changes. Never hardcode IDs; resolve `isDefault`/`selected` or let the host choose. `status: UNKNOWN` models exist.

@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * @file Public surface of `@merci/codexis`.
+ * @file Public surface of `@merci-kit/codexis-ai-connector-js`.
  * @version 0.1.0
  *
  * Standalone client for the CODEXIS AI Agent API. It has no runtime dependency
- * on `merci-sdk`; the Merci adapter lives at `@merci/codexis/merci`.
+ * on `merci-sdk`; the Merci adapter lives at `@merci-kit/codexis-ai-connector-js/merci`.
  */
 
 export { CodexisClient, initializeCodexisClient, VERSION } from './client.mjs';

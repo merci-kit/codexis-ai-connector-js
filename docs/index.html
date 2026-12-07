@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8"/>
     <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>merci-cdx-connector v0.1.0 — Codexis AI Connector for Merci SDK</title>
+    <title>codexis-ai-connector-js v0.1.0 — Codexis AI Connector for Merci SDK</title>
     <meta name="description" content="Standalone Node.js client for the CODEXIS AI Agent API, pluggable into Merci SDK as a subagent. Fluent sessions, Merci task profile, direct tools, API v1 + v2, hosted MCP adapter."/>
-    <link rel="canonical" href="https://merci-kit.github.io/merci-cdx-connector/"/>
+    <link rel="canonical" href="https://merci-kit.github.io/codexis-ai-connector-js/"/>
     <meta property="og:type" content="website"/>
-    <meta property="og:site_name" content="merci-cdx-connector"/>
-    <meta property="og:title" content="merci-cdx-connector — Codexis AI Connector"/>
+    <meta property="og:site_name" content="codexis-ai-connector-js"/>
+    <meta property="og:title" content="codexis-ai-connector-js — Codexis AI Connector"/>
     <meta property="og:description" content="One standalone client, one Merci subagent profile, one MCP shortcut. 8 examples, 48 offline tests."/>
-    <meta property="og:url" content="https://merci-kit.github.io/merci-cdx-connector/"/>
+    <meta property="og:url" content="https://merci-kit.github.io/codexis-ai-connector-js/"/>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b82f6'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='16' font-weight='bold' fill='white' text-anchor='middle'%3ECX%3C/text%3E%3C/svg%3E"/>
     <link href="https://fonts.googleapis.com" rel="preconnect"/>
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -27,7 +27,7 @@
                 <a class="flex items-center gap-3" href="index.html">
                     <span class="flex h-8 w-12 items-center justify-center rounded-md bg-blue-600 font-mono text-sm font-black text-white">CX</span>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">merci-cdx-connector</h1>
+                        <h1 class="text-xl font-bold text-[var(--text-primary)] tracking-tight">codexis-ai-connector-js</h1>
                         <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">v0.1.0</span>
                     </div>
                 </a>
@@ -84,7 +84,7 @@
                     </div>
                     <div class="proof-strip">
                         <span class="tag-badge bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">v0.1.0</span>
-                        <span class="tag-badge bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">@merci/codexis · ESM</span>
+                        <span class="tag-badge bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">@merci-kit/codexis-ai-connector-js · ESM</span>
                         <span class="tag-badge bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">8 examples</span>
                         <span class="tag-badge bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">v1 + v2 + MCP</span>
                         <span class="tag-badge bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">48 offline tests</span>
@@ -176,7 +176,7 @@
                     <div class="border border-[var(--border-color)] rounded-xl p-6 bg-[var(--card-background)] shadow-sm hover:border-[var(--primary-color)]/50 transition-all">
                         <div class="rounded-lg bg-blue-500/10 p-3 w-min text-blue-500 mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
                         <h3 class="text-lg font-bold text-[var(--text-primary)]">Standalone Client</h3>
-                        <p class="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">Zero-dependency ESM client (<code class="inline">@merci/codexis</code>). Fluent <code class="inline">session().withX().run()</code>, typed events, at-most-once sends, SSE snapshot diffing. No <code class="inline">merci-sdk</code> import in the core.</p>
+                        <p class="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed">Zero-dependency ESM client (<code class="inline">@merci-kit/codexis-ai-connector-js</code>). Fluent <code class="inline">session().withX().run()</code>, typed events, at-most-once sends, SSE snapshot diffing. No <code class="inline">merci-sdk</code> import in the core.</p>
                     </div>
                     <div class="border border-[var(--border-color)] rounded-xl p-6 bg-[var(--card-background)] shadow-sm hover:border-[var(--primary-color)]/50 transition-all">
                         <div class="rounded-lg bg-emerald-500/10 p-3 w-min text-emerald-500 mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
@@ -196,7 +196,7 @@
                     <div class="border border-[var(--border-color)] rounded-xl p-6 bg-[var(--card-background)] shadow-sm hover:border-[var(--primary-color)]/50 transition-all">
                         <div class="rounded-lg bg-violet-500/10 p-3 w-min text-violet-500 mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="21" x2="3" y1="6" y2="6"/><line x1="15" x2="3" y1="12" y2="12"/><line x1="17" x2="3" y1="18" y2="18"/></svg></div>
                         <h3 class="text-lg font-bold text-[var(--text-primary)]">Direct Tools + MCP</h3>
-                        <p class="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed"><code class="inline">codexis_ask / answer / status</code> (+ opt-in <code class="inline">upload</code>), approval-gated and untrusted-wrapped. <code class="inline">@merci/codexis/mcp</code> wires the hosted <code class="inline">https://vm.codexis.ai/mcp</code> via Merci's <code class="inline">McpClient</code>.</p>
+                        <p class="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed"><code class="inline">codexis_ask / answer / status</code> (+ opt-in <code class="inline">upload</code>), approval-gated and untrusted-wrapped. <code class="inline">@merci-kit/codexis-ai-connector-js/mcp</code> wires the hosted <code class="inline">https://vm.codexis.ai/mcp</code> via Merci's <code class="inline">McpClient</code>.</p>
                     </div>
                     <div class="border border-[var(--border-color)] rounded-xl p-6 bg-[var(--card-background)] shadow-sm hover:border-[var(--primary-color)]/50 transition-all">
                         <div class="rounded-lg bg-rose-500/10 p-3 w-min text-rose-500 mb-4"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
@@ -207,7 +207,7 @@
                 <div class="mt-12 grid gap-6 md:grid-cols-3">
                     <a href="getting_started.html" class="p-5 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Start</div><div class="font-bold text-[var(--text-primary)] mt-1">Getting Started</div><div class="text-xs text-[var(--text-secondary)] mt-1">Install, key, first READ_ONLY turn, first Merci delegation.</div></a>
                     <a href="api_reference.html" class="p-5 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Reference</div><div class="font-bold text-[var(--text-primary)] mt-1">API Documentation</div><div class="text-xs text-[var(--text-secondary)] mt-1">Fluent session, events, v1, Merci profile + tools, MCP, errors.</div></a>
-                    <a href="https://github.com/merci-kit/merci-cdx-connector" class="p-5 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Source</div><div class="font-bold text-[var(--text-primary)] mt-1">GitHub Repository</div><div class="text-xs text-[var(--text-secondary)] mt-1">Design docs: ARCHITECTURE, CLIENT-API, REUSE, SECURITY, INTEROP-HARDENING.</div></a>
+                    <a href="https://github.com/merci-kit/codexis-ai-connector-js" class="p-5 border border-[var(--border-color)] rounded-xl bg-[var(--card-background)] hover:border-[var(--primary-color)] transition-colors"><div class="text-xs font-mono font-semibold text-blue-500 uppercase">Source</div><div class="font-bold text-[var(--text-primary)] mt-1">GitHub Repository</div><div class="text-xs text-[var(--text-secondary)] mt-1">Design docs: ARCHITECTURE, CLIENT-API, REUSE, SECURITY, INTEROP-HARDENING.</div></a>
                 </div>
             </div>
         </section>
@@ -238,7 +238,7 @@
             <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
                 <div class="flex items-center gap-2">
                     <span class="flex h-6 w-9 items-center justify-center rounded bg-blue-600 font-mono text-[10px] font-black text-white">CX</span>
-                    <span class="font-bold text-sm text-[var(--text-primary)]">merci-cdx-connector</span>
+                    <span class="font-bold text-sm text-[var(--text-primary)]">codexis-ai-connector-js</span>
                     <span class="text-xs font-mono text-[var(--text-secondary)]">v0.1.0</span>
                 </div>
                 <p class="text-xs text-[var(--text-secondary)]">© 2026 · Apache-2.0 · CODEXIS AI is a third-party agent platform</p>
@@ -246,7 +246,7 @@
                     <a href="getting_started.html" class="hover:text-[var(--primary-color)]">Getting Started</a>
                     <a href="tutorials.html" class="hover:text-[var(--primary-color)]">Tutorials</a>
                     <a href="api_reference.html" class="hover:text-[var(--primary-color)]">API</a>
-                    <a href="https://github.com/merci-kit/merci-cdx-connector" class="hover:text-[var(--primary-color)]">GitHub</a>
+                    <a href="https://github.com/merci-kit/codexis-ai-connector-js" class="hover:text-[var(--primary-color)]">GitHub</a>
                 </nav>
             </div>
         </div>
