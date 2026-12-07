@@ -1,5 +1,7 @@
 # codexis-ai-connector-js
 
+[![npm version](https://img.shields.io/npm/v/@merci-kit/codexis-ai-connector-js.svg?color=brightgreen)](https://www.npmjs.com/package/@merci-kit/codexis-ai-connector-js)
+
 Standalone Node.js client for the [CODEXIS AI Agent API](https://docs.codexis.ai/codexis-ai-2-0/integrace/api/),
 pluggable into Merci SDK as a code-agent subagent.
 
